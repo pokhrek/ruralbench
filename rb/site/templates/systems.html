@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block main %}
+<h1>Hospital systems and owners in {{ site.state_name }}</h1>
+<p>Organizations that own or operate two or more {{ site.state_name }} hospitals on this site, from Medicare's ownership records. {{ systems|length }} groups cover {{ covered }} of {{ total }} hospitals. Holding companies in the same chain are grouped under one name.</p>
+<form class="filters" id="tfilter" hidden role="search" onsubmit="return false">
+<label for="tf-q">Find a system</label> <input id="tf-q" type="search" data-filter-table="hosp" autocomplete="off">
+<span id="tf-count" aria-live="polite"></span>
+</form>
+<div class="tscroll"><table class="list sortable" id="hosp"><thead><tr>
+<th scope="col"><button type="button" data-sort="0">System or owner</button></th>
+<th scope="col"><button type="button" data-sort="1" data-num="1">Hospitals</button></th>
+<th scope="col"><button type="button" data-sort="2" data-num="1">Rural</button></th>
+<th scope="col"><button type="button" data-sort="3" data-num="1">Beds</button></th>
+<th scope="col"><button type="button" data-sort="4" data-num="1">Average stars</button></th>
+<th scope="col"><button type="button" data-sort="5" data-num="1">Median operating margin</button></th>
+<th scope="col"><button type="button" data-sort="6" data-num="1">Net patient revenue</button></th></tr></thead><tbody>
+{% for s in systems %}<tr data-search="{{ (s.name ~ ' ' ~ s.aka|join(' '))|lower }}"><td><a href="/system/{{ s.slug }}/">{{ s.name|title }}</a></td><td data-v="{{ s.hospitals }}">{{ s.hospitals }}</td><td data-v="{{ s.rural }}">{{ s.rural }}</td><td data-v="{{ s.beds or 0 }}">{{ s.beds|fmt }}</td><td data-v="{{ s.avg_stars or 0 }}">{{ '%.1f'|format(s.avg_stars) if s.avg_stars else 'Not rated' }}</td><td data-v="{{ s.median_margin if s.median_margin is not none else -999 }}">{{ s.median_margin|fmt('percent') }}</td><td data-v="{{ s.net_patient_revenue or 0 }}">{{ s.net_patient_revenue|money }}</td></tr>{% endfor %}
+</tbody></table></div>
+<h2 id="sales">Hospital sales and mergers</h2>
+<p>Changes of ownership involving {{ site.state_name }} hospitals reported to Medicare (Hospital Change of Ownership file), newest first.</p>
+<div class="tscroll"><table class="measures"><thead><tr><th scope="col">Date</th><th scope="col">Type</th><th scope="col">Hospital (seller)</th><th scope="col">Buyer</th></tr></thead><tbody>
+{% for c in sales %}<tr><td>{{ c.effective_date|d_short }}</td><td>{{ (c.chow_type or '')|lower|capitalize }}</td><td>{% if c.seller_h %}<a href="{{ c.seller_h.url_path }}#ownership">{{ (c.seller_dba or c.seller_name)|title }}</a>{% else %}{{ (c.seller_dba or c.seller_name or '')|title }}{% endif %}</td><td>{% if c.buyer_h %}<a href="{{ c.buyer_h.url_path }}#ownership">{{ (c.buyer_dba or c.buyer_name)|title }}</a>{% else %}{{ (c.buyer_dba or c.buyer_name or '')|title }}{% endif %}</td></tr>{% endfor %}
+</tbody></table></div>
+<p class="note">Ownership comes from what hospitals report to Medicare when they enroll or change owners. Individual owners are never shown on this site.</p>
+{% endblock %}
+{% block scripts %}<script src="/static/site.js?v={{ asset_v }}" defer></script>{% endblock %}

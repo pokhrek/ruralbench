@@ -34,6 +34,18 @@ PAGES = {
 <p>County figures come from CMS's Medicare Geographic Variation file and describe people in traditional (fee-for-service) Medicare, with Medicare Advantage participation shown separately.</p>
 <h2>Medicare inpatient services</h2>
 <p>Discharges and payments by diagnosis-related group come from CMS's Medicare Inpatient Hospitals by Provider and Service file (fee-for-service only). CMS suppresses any hospital and group with fewer than 11 discharges; the site never fills in those gaps.</p>
+<h2 id="outpatient">Medicare outpatient services</h2>
+<p>Outpatient services and payments by Ambulatory Payment Classification (APC) come from CMS's Medicare Outpatient Hospitals by Provider and Service file (fee-for-service only). CMS suppresses groups with fewer than 11 patients.</p>
+<h2 id="penalties">Medicare payment programs</h2>
+<p>Medicare reduces inpatient payments under the Hospital Readmissions Reduction Program (up to 3%), cuts them by 1% for the worst-performing quarter of hospitals in the Hospital-Acquired Condition Reduction Program, and withholds 2% under Hospital Value-Based Purchasing, which hospitals earn back by performance. The site estimates dollars by applying these percentages to "DRG amounts other than outlier payments" in the hospital's latest cost report. Actual adjustments use Medicare's own base payments and adjustment factors, so the estimates are approximate. Critical access hospitals are paid differently and are not in these programs.</p>
+<h2 id="market">Market share and service areas</h2>
+<p>Patient origin comes from CMS's Hospital Service Area file: Medicare inpatient cases by hospital and the patient's home ZIP code. CMS hides any hospital and ZIP code pair with fewer than 11 cases, so totals are lower than all cases and small flows are missing. Each ZIP code is placed in the county that contains its centre. A county's share is the hospital's part of all reported cases from that county's residents.</p>
+<h2 id="ownership">Ownership and health systems</h2>
+<p>Owners come from Medicare's Hospital Enrollments and Hospital All Owners files. Only organizations are shown, with a 5% or greater direct or indirect ownership stake, a partnership interest, or operational or managerial control. Individual people are never shown. Organizations linked to two or more hospitals on this site form a system; holding companies whose hospitals mostly fall inside a larger group are grouped under one name. Sales and mergers come from the Hospital Change of Ownership file.</p>
+<h2 id="capabilities">Services and staffing</h2>
+<p>Services, operating rooms and staff counts come from Medicare's Provider of Services file, which reflects the hospital's last certification survey and may be out of date.</p>
+<h2 id="report">Benchmark reports</h2>
+<p>Each hospital has a printable benchmark report that compares it with the median of its peer group (bed size and rural or urban status) and with the median of all hospitals in the state. "Better" or "Worse" is shown when the gap is more than 1 percentage point for percentages or 5% for other figures, in the direction that is better for patients or finances.</p>
 <h2>Data age</h2>
 <p>CMS refreshes hospital data about every quarter, and each measure covers a collection period that is often one to three years before the release. The collection period is shown beside every measure, and every page shows when the data was loaded and the CMS release date.</p>
 """),
@@ -94,6 +106,18 @@ PAGES_ES = {
 <p>Las cifras de los condados provienen del archivo Medicare Geographic Variation de CMS y describen a las personas en Medicare tradicional (pago por servicio); la participación en Medicare Advantage se muestra por separado.</p>
 <h2>Servicios de hospitalización de Medicare</h2>
 <p>Las altas y los pagos por grupo de diagnóstico (DRG) provienen del archivo Medicare Inpatient Hospitals by Provider and Service de CMS (solo pago por servicio). CMS suprime cualquier hospital y grupo con menos de 11 altas; el sitio nunca completa esos vacíos.</p>
+<h2 id="outpatient">Servicios ambulatorios de Medicare</h2>
+<p>Los servicios y pagos ambulatorios por Clasificación de Pagos Ambulatorios (APC) provienen del archivo Medicare Outpatient Hospitals by Provider and Service de CMS (solo pago por servicio). CMS suprime los grupos con menos de 11 pacientes.</p>
+<h2 id="penalties">Programas de pago de Medicare</h2>
+<p>Medicare reduce los pagos de hospitalización bajo el programa de reducción de readmisiones (hasta 3%), los recorta 1% para la cuarta parte de hospitales con peores resultados en el programa de condiciones adquiridas en el hospital, y retiene 2% bajo el programa de compras basadas en el valor, que los hospitales recuperan según su desempeño. El sitio estima los dólares aplicando esos porcentajes a los "pagos DRG sin pagos atípicos" del último informe de costos del hospital. Los ajustes reales usan los pagos base y factores propios de Medicare, así que las cifras son aproximadas. Los hospitales de acceso crítico se pagan de otra forma y no están en estos programas.</p>
+<h2 id="market">Participación de mercado y áreas de servicio</h2>
+<p>El origen de los pacientes proviene del archivo Hospital Service Area de CMS: casos de hospitalización de Medicare por hospital y código postal del domicilio del paciente. CMS oculta cualquier combinación de hospital y código postal con menos de 11 casos, así que los totales son menores que todos los casos. Cada código postal se asigna al condado que contiene su centro.</p>
+<h2 id="ownership">Propiedad y sistemas de salud</h2>
+<p>Los propietarios provienen de los archivos Hospital Enrollments y Hospital All Owners de Medicare. Solo se muestran organizaciones con una participación de 5% o más, una participación en sociedad o control operativo. Nunca se muestran personas. Las organizaciones vinculadas a dos o más hospitales forman un sistema. Las ventas y fusiones provienen del archivo Hospital Change of Ownership.</p>
+<h2 id="capabilities">Servicios y personal</h2>
+<p>Los servicios, quirófanos y conteos de personal provienen del archivo Provider of Services de Medicare, que refleja la última inspección de certificación y puede estar desactualizado.</p>
+<h2 id="report">Informes comparativos</h2>
+<p>Cada hospital tiene un informe imprimible que lo compara con la mediana de su grupo de comparación (camas y condición rural o urbana) y con la mediana de todos los hospitales del estado.</p>
 <h2>Antigüedad de los datos</h2>
 <p>CMS actualiza los datos de hospitales aproximadamente cada trimestre, y cada medida cubre un período de recolección que suele ser de uno a tres años antes de la publicación. El período aparece junto a cada medida, y cada página muestra cuándo se cargaron los datos y la fecha de publicación de CMS.</p>
 """),

@@ -1,0 +1,68 @@
+{% if apcs %}
+<section id="outpatient"><h2>Medicare outpatient services</h2>
+<p class="note">Medicare fee-for-service outpatient services in {{ op_year or 'the latest year' }}, grouped the way Medicare pays for them (APC). CMS leaves out any group with fewer than 11 patients.</p>
+<div class="tscroll"><table class="measures"><thead><tr><th scope="col">Outpatient service</th><th scope="col">Services</th><th scope="col">Average Medicare payment</th><th scope="col">{{ site.state_name }} median</th><th scope="col">Average charge</th></tr></thead><tbody>
+{% for a in apcs %}<tr><th scope="row"><a href="/outpatient/{{ a.apc_code }}/">{{ a.apc_desc }}</a> <span class="period">APC {{ a.apc_code }}</span></th><td>{{ a.services|fmt }}</td><td>{{ a.avg_medicare_payment|money }}</td><td>{{ a.tx_median_medicare_payment|money }}</td><td>{{ a.avg_charges|money }}</td></tr>{% endfor %}
+</tbody></table></div>
+</section>
+{% endif %}
+<section id="capabilities"><h2>Services and staffing</h2>
+{% if pos %}
+<p class="note">From Medicare's Provider of Services file (hospital certification records). Staff counts are full-time equivalents reported at the last survey.</p>
+<section class="tiles">
+  <div class="tile"><span class="k">{{ pos.certified_beds|fmt }}</span><span class="l">Medicare-certified beds</span></div>
+  <div class="tile"><span class="k">{{ pos.operating_rooms|fmt }}</span><span class="l">Operating rooms</span></div>
+  <div class="tile"><span class="k">{{ pos.staff_rn|fmt }}</span><span class="l">Registered nurses</span></div>
+  <div class="tile"><span class="k">{{ pos.offsite_locations|fmt }}</span><span class="l">Off-site locations</span></div>
+  <div class="tile"><span class="k">{{ pos.service_count }}</span><span class="l">Listed services</span></div>
+</section>
+{% if pos.services %}<ul class="chips">{% for s in pos.services.split('|') %}<li>{{ s }}</li>{% endfor %}</ul>{% endif %}
+{% if pos.medical_school_affiliation %}<p>Affiliated with a medical school.</p>{% endif %}
+{% else %}<p class="na">This hospital was not found in Medicare's Provider of Services file.</p>{% endif %}
+</section>
+<section id="market"><h2>Where Medicare patients come from</h2>
+{% if mkt %}
+<p class="note">Medicare inpatient cases by the patient's home ZIP code ({{ svc_year or 'latest year' }}, Hospital Service Area file). CMS hides any ZIP code with fewer than 11 cases, so totals here are lower than all cases. "Share of county" is this hospital's part of all reported cases from that county's residents at {{ site.state_name }} hospitals.</p>
+<section class="tiles">
+  <div class="tile"><span class="k">{{ mkt.cases|fmt }}</span><span class="l">Reported Medicare cases</span></div>
+  <div class="tile"><span class="k">{{ mkt.psa_zips }}</span><span class="l">ZIP codes making up 75% of cases</span></div>
+  <div class="tile"><span class="k">{{ mkt.home_pct|fmt('percent') }}</span><span class="l">Cases from its own county</span></div>
+</section>
+<div class="tscroll"><table class="measures"><thead><tr><th scope="col">Patient's county</th><th scope="col">Cases</th><th scope="col">Of this hospital's cases</th><th scope="col">Share of county</th></tr></thead><tbody>
+{% for c in mkt.counties %}<tr><th scope="row">{% if c.slug in county_pages %}<a href="/county/{{ c.slug }}/#market">{{ c.county }} County</a>{% elif c.county != 'Outside Texas' %}{{ c.county }} County{% else %}Outside Texas{% endif %}</th><td>{{ c.cases|fmt }}</td><td>{{ c.pct_of_hospital|fmt('percent') }}</td><td>{{ c.share|fmt('percent') if c.county != 'Outside Texas' else '' }}</td></tr>{% endfor %}
+</tbody></table></div>
+<details><summary>Top ZIP codes</summary><ul class="cols">{% for z in mkt.zips %}<li>{{ z.zip }} ({{ z.county }}): {{ z.cases|fmt }} cases, {{ z.pct|fmt('percent') }}</li>{% endfor %}</ul></details>
+{% else %}<p class="na">No reported Medicare service-area data for this hospital.</p>{% endif %}
+</section>
+<section id="penalties"><h2>Medicare payment programs</h2>
+<p class="note">Medicare adjusts inpatient payments for readmissions (up to 3% cut), hospital-acquired conditions (1% cut for the worst quarter of hospitals) and value-based purchasing (2% withheld and earned back by performance). Dollar figures are estimates: the percentage applied to the base Medicare DRG payments in the hospital's latest cost report. <a href="/methodology/#penalties">How this is estimated</a>.</p>
+<section class="tiles">
+  <div class="tile"><span class="k">{{ pen.base|money }}</span><span class="l">Base Medicare DRG payments (cost report)</span></div>
+  <div class="tile"><span class="k">{{ pen.hac or 'Not available' }}</span><span class="l">Hospital-acquired condition payment cut</span>{% if pen.hac_penalty %}<span class="cmp">About {{ pen.hac_penalty|money }} a year</span>{% endif %}</div>
+  <div class="tile"><span class="k">{{ pen.hrrp_over|length }} / {{ pen.hrrp_count }}</span><span class="l">Conditions with more readmissions than expected</span>{% if pen.hrrp_cap %}<span class="cmp">Cut capped at {{ pen.hrrp_cap|money }}</span>{% endif %}</div>
+  <div class="tile"><span class="k">{{ pen.vbp|fmt }}</span><span class="l">Value-based purchasing score (out of 100)</span>{% if pen.vbp_withhold %}<span class="cmp">{{ pen.vbp_withhold|money }} withheld to earn back</span>{% endif %}</div>
+</section>
+{% if pen.hrrp_over %}<table class="measures kv"><thead><tr><th scope="col">Readmissions above expected</th><th scope="col">Excess readmission ratio</th></tr></thead><tbody>{% for n, v in pen.hrrp_over %}<tr><th scope="row">{{ n|capitalize }}</th><td>{{ '%.3f'|format(v) }}</td></tr>{% endfor %}</tbody></table>
+<p class="note">A ratio above 1 means more readmissions than expected for the hospital's patients.</p>{% endif %}
+</section>
+<section id="ownership"><h2>Ownership</h2>
+{% if own.enrollment %}
+<p>Legal name: <strong>{{ own.enrollment.legal_name|title }}</strong></p>
+{% if own.enrollment.dba_name %}<p>Doing business as: <strong>{{ own.enrollment.dba_name|title }}</strong></p>{% endif %}
+{% if own.enrollment.proprietary_nonprofit %}<p>Tax status: <strong>{{ own.enrollment.proprietary_nonprofit }}</strong></p>{% endif %}
+{% endif %}
+{% if own.system %}<p>Health system: <a href="/system/{{ own.system.slug }}/">{{ own.system.name|title }}</a></p><p>Texas hospitals in this system: {{ own.system.hospitals }}</p>{% endif %}
+{% if own.owners %}
+<div class="tscroll"><table class="measures"><thead><tr><th scope="col">Organization</th><th scope="col">Role</th><th scope="col">Share</th><th scope="col">Since</th><th scope="col">Type</th></tr></thead><tbody>
+{% for o in own.owners[:12] %}<tr><th scope="row">{{ o.name|title }}{% if o.city %} <span class="period">{{ o.city|title }}, {{ o.state }}</span>{% endif %}</th><td>{{ o.role }}</td><td>{{ o.pct|fmt('percent') if o.pct else '' }}</td><td>{{ o.since|d_short if o.since else '' }}</td><td>{{ o.types or '' }}</td></tr>{% endfor %}
+</tbody></table></div>
+<p class="note">Organizations with a 5% or greater ownership stake, a partnership interest or operational control, as reported to Medicare (Hospital All Owners file). Individual owners are not shown.</p>
+{% else %}<p class="na">No organizational owners are listed for this hospital in Medicare's ownership file.</p>{% endif %}
+{% if own.sales %}<h3>Changes of ownership</h3><div class="tscroll"><table class="measures"><thead><tr><th scope="col">Date</th><th scope="col">Type</th><th scope="col">Seller</th><th scope="col">Buyer</th></tr></thead><tbody>{% for c in own.sales %}<tr><td>{{ c.effective_date|d_short }}</td><td>{{ (c.chow_type or '')|lower|capitalize }}</td><td>{{ (c.seller_dba or c.seller_name or '')|title }}</td><td>{{ (c.buyer_dba or c.buyer_name or '')|title }}</td></tr>{% endfor %}</tbody></table></div>{% endif %}
+</section>
+<section id="price-transparency"><h2>Price transparency enforcement</h2>
+{% if hpt %}<p>CMS actions against this hospital under the federal price transparency rule: {{ hpt|length }}</p>
+<div class="tscroll"><table class="measures"><thead><tr><th scope="col">Date</th><th scope="col">Action</th></tr></thead><tbody>{% for a in hpt %}<tr><td>{{ a.action_date|d_short }}</td><td>{{ a.action }}</td></tr>{% endfor %}</tbody></table></div>
+<p class="note">Most actions are warning notices or corrective action plans that the hospital then resolves. <a href="/price-transparency/">All {{ site.state_name }} actions</a>.</p>
+{% else %}<p>No CMS price transparency enforcement actions are listed for this hospital. <a href="/price-transparency/">All {{ site.state_name }} actions</a>.</p>{% endif %}
+</section>

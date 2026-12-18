@@ -18,7 +18,8 @@ from rb.site.pages import PAGES
 from rb.site.keywords import drg_keywords
 
 HERE = Path(__file__).resolve().parent
-FIXED_PAGES = ["/", "/hospitals/", "/rural/", "/measures/", "/compare/", "/counties/", "/cities/", "/finance/", "/drg/"] + \
+FIXED_PAGES = ["/", "/hospitals/", "/rural/", "/measures/", "/compare/", "/counties/", "/cities/", "/finance/", "/drg/",
+               "/systems/", "/outpatient/", "/price-transparency/"] + \
     [f"/{k}/" for k in PAGES]
 
 
@@ -96,10 +97,26 @@ def render_site(marts: dict, settings: Settings) -> Site:
     for r in marts.get("hospital_drg", []):
         drg_by[r["facility_id"]].append(r)
     inp_year = marts.get("inp_year", "the latest year")
+    apc_by = defaultdict(list)
+    for r in marts.get("hospital_apc", []):
+        apc_by[r["facility_id"]].append(r)
+    own_by, mkt_by, pos_by = marts.get("ownership", {}), marts.get("market", {}), marts.get("pos", {})
+    pen_by, hpt_by, cmkt = marts.get("penalties", {}), marts.get("hpt", {}), marts.get("county_market", {})
+    extra_ctx = {"svc_year": marts.get("svc_year"), "op_year": marts.get("op_year"),
+                 "county_pages": {h["county_slug"] for h in summary if h.get("county")}}
+    from rb.site import report as rep
+    peer_med, tx_med = rep.medians(summary, fin_by)
+    empty_own = {"enrollment": None, "owners": [], "system": None, "systems": [], "sales": []}
+    empty_pen = {"base": None, "hac": None, "hac_penalty": None, "hrrp_over": [], "hrrp_count": 0, "vbp": None,
+                 "at_stake": None, "hrrp_cap": None, "vbp_withhold": None}
 
     # ---- hospital pages + JSON
     for h in summary:
         fin = fin_by.get(h["facility_id"])
+        fid = h["facility_id"]
+        apcs = sorted(apc_by.get(fid, []), key=lambda r: -(r["services"] or 0))[:12]
+        xh = dict(own=own_by.get(fid, empty_own), pos=pos_by.get(fid), mkt=mkt_by.get(fid), apcs=apcs,
+                  pen=pen_by.get(fid, empty_pen), hpt=hpt_by.get(fid, []), **extra_ctx)
         drgs = sorted(drg_by.get(h["facility_id"], []), key=lambda r: -(r["discharges"] or 0))[:12]
         rows = [r for r in by_fac[h["facility_id"]] if r["show_on_page"]]
         rows.sort(key=lambda r: r["display_order"])
@@ -128,7 +145,17 @@ def render_site(marts: dict, settings: Settings) -> Site:
             drgs=drgs, inp_year=inp_year, nearest=hs_by_id.get(h.get("nearest_er_id")),
             trend=[(r["fy_end"][:4], r["operating_margin"]) for r in sorted(
                 marts.get("finance_trend", {}).get(h["facility_id"], []), key=lambda r: r["fy_end"])],
-            jsonld=Markup(json.dumps(jsonld).replace("</", "<\\/")))
+            jsonld=Markup(json.dumps(jsonld).replace("</", "<\\/")), **xh)
+        cardrows, notes = rep.card(h, fin, peer_med.get(h.get("peer_group"), {}), tx_med)
+        pen = xh["pen"]
+        if pen.get("hac_penalty"):
+            notes.insert(0, ("worse", f"Medicare cuts this hospital's inpatient payments by 1% under the hospital-acquired condition program, about {charts.money(pen['hac_penalty'])} a year."))
+        if pen.get("hrrp_over"):
+            notes.insert(0, ("worse", f"Readmissions are above expected for {len(pen['hrrp_over'])} of {pen['hrrp_count']} conditions in Medicare's readmissions penalty program."))
+        put(h["url_path"] + "report/", "report.html", f"{h['name'].title()} benchmark report | {settings.site_name}",
+            f"Benchmark report for {h['name'].title()}: quality, finances, Medicare payment programs and market against peer hospitals.",
+            h=h, card=cardrows, notes=notes, peer_n=peer_med.get(h.get("peer_group"), {}).get("_n", 0),
+            drgs=drgs, home_mkt=cmkt.get((h.get("county") or "").upper()), **xh)
         site.files[f"/data/hospital/{h['facility_id']}.json"] = json.dumps({
             "id": h["facility_id"], "name": h["name"].title(), "url": h["url_path"],
             "overall_rating": h["overall_rating_num"],
@@ -136,7 +163,8 @@ def render_site(marts: dict, settings: Settings) -> Site:
                       "er": h["emergency_services"], "beds": h.get("beds"), "rural": h.get("rural_urban"),
                       "nearest_er": h.get("nearest_er_miles"), "margin": (fin or {}).get("operating_margin"),
                       "pay": (inp_by.get(h["facility_id"]) or {}).get("medicare_payment_per_discharge"),
-                      "recommend": h.get("recommend_pct")},
+                      "recommend": h.get("recommend_pct"),
+                      "system": ((own_by.get(h["facility_id"]) or {}).get("system") or {}).get("name")},
             "measures": [{"id": r["measure_id"], "name": r["plain_name"], "unit": r["unit"], "v": r["value_num"],
                           "tx": r["tx_value"], "nat": r["national_value"], "order": r["display_order"],
                           "d": r["domain"], "hib": r["higher_is_better"]}
@@ -184,6 +212,7 @@ def render_site(marts: dict, settings: Settings) -> Site:
             put(f"/{level}/{g['slug']}/", "geo.html", f"Hospitals in {nm}, {settings.state_name} | {settings.site_name}",
                 f"{g['hospitals']} hospitals in {nm}, {settings.state_name}, with Medicare star ratings and survey results.",
                 g=g, hs=[hs_by_id[i] for i in ids if i in hs_by_id], ctx_year=marts.get("ctx_year"),
+                cm=cmkt.get(g["name"].upper()) if level == "county" else None, svc_year=marts.get("svc_year"),
                 state_ctx=marts.get("ctx_latest", {}).get(("state", settings.state), {}),
                 ctx_trend=[(str(t["year"]), t["pymt"]) for t in sorted(
                     marts.get("ctx_trend", {}).get(("county", g["name"].upper()), []), key=lambda t: t["year"])][-6:]
@@ -236,6 +265,38 @@ def render_site(marts: dict, settings: Settings) -> Site:
             f"{d['drg_desc'].capitalize()}: Medicare discharges and payments at {settings.state_name} hospitals.",
             d=d, rows=sorted(drg_rows[d["drg_code"]], key=lambda r: -(r["discharges"] or 0)), inp_year=inp_year)
 
+    # ---- outpatient (APC) pages
+    apc_rows = defaultdict(list)
+    for r in marts.get("hospital_apc", []):
+        apc_rows[r["apc_code"]].append(dict(r, h=hs_by_id[r["facility_id"]]))
+    put("/outpatient/", "outpatient_index.html", f"Medicare outpatient services in {settings.state_name} | {settings.site_name}",
+        f"Medicare outpatient services and payments by payment group at {settings.state_name} hospitals.",
+        apcs=[dict(d, keywords=drg_keywords(d["apc_desc"])) for d in marts.get("apc_summary", [])], **extra_ctx)
+    for d in marts.get("apc_summary", []):
+        put(f"/outpatient/{d['apc_code']}/", "outpatient.html", f"{d['apc_desc']} (APC {d['apc_code']}) in {settings.state_name} | {settings.site_name}",
+            f"{d['apc_desc']}: Medicare outpatient services and payments at {settings.state_name} hospitals.",
+            d=d, rows=sorted(apc_rows[d["apc_code"]], key=lambda r: -(r["services"] or 0)), **extra_ctx)
+
+    # ---- systems and owners
+    systems = marts.get("systems", [])
+    put("/systems/", "systems.html", f"Hospital systems and owners in {settings.state_name} | {settings.site_name}",
+        f"Health systems and owners of {settings.state_name} hospitals, and hospital sales and mergers, from Medicare ownership records.",
+        systems=systems, sales=marts.get("sales", []), total=len(summary),
+        covered=len({f for s_ in systems for f in s_["facility_ids"]}))
+    rated_all = [h["overall_rating_num"] for h in summary if h["overall_rating_num"] is not None]
+    for s_ in systems:
+        put(f"/system/{s_['slug']}/", "system.html", f"{s_['name'].title()}: {settings.state_name} hospitals | {settings.site_name}",
+            f"{s_['hospitals']} {settings.state_name} hospitals owned or operated by {s_['name'].title()}, with quality and finances.",
+            s=s_, hs=sorted([hs_by_id[f] for f in s_["facility_ids"]], key=lambda h: h["name"]),
+            state_stars=sum(rated_all) / len(rated_all) if rated_all else 0, texas_margin=fin_medians["Texas"].get("operating_margin"))
+
+    # ---- price transparency enforcement
+    from collections import Counter as _Counter
+    acts = marts.get("hpt_all", [])
+    put("/price-transparency/", "price_transparency.html", f"Hospital price transparency enforcement in {settings.state_name} | {settings.site_name}",
+        f"CMS price transparency warning notices, corrective action plans and penalties for {settings.state_name} hospitals.",
+        acts=acts, matched=sum(1 for a in acts if a["h"]), by_action=_Counter(a["action"] for a in acts).most_common(6))
+
     # ---- map
     mp = marts.get("map")
     if mp:
@@ -272,7 +333,8 @@ def render_site(marts: dict, settings: Settings) -> Site:
     hcols = ["facility_id", "name", "address", "city", "county", "zip", "phone", "hospital_type", "ownership",
              "emergency_services", "overall_rating", "patient_star", "recommend_pct", "readmission_rate", "death_rate",
              "mspb_ratio", "beds", "peer_group", "rural_urban", "operating_margin", "uncompensated_care_pct",
-             "net_patient_revenue", "medicare_discharges", "medicare_payment_per_discharge", "nearest_er_miles", "lat", "lon", "url_path"]
+             "net_patient_revenue", "medicare_discharges", "medicare_payment_per_discharge", "nearest_er_miles", "system", "service_count", "operating_rooms", "staff_rn",
+             "hac_penalty_estimate", "medicare_service_area_cases", "lat", "lon", "url_path"]
     mcols = ["facility_id", "measure_id", "plain_name", "official_name", "domain", "unit", "value_text", "value_num",
              "compared_to_national", "lower_estimate", "higher_estimate", "tx_value", "tx_value_basis", "national_value",
              "footnote", "footnote_text", "period_start", "period_end"]
@@ -282,13 +344,29 @@ def render_site(marts: dict, settings: Settings) -> Site:
              "current_ratio", "occupancy_pct", "medicare_day_share", "medicaid_day_share", "fte_employees", "flags"]
     dcols = ["facility_id", "drg_code", "drg_desc", "discharges", "avg_charges", "avg_total_payment", "avg_medicare_payment",
              "tx_median_medicare_payment"]
+    ocols = ["facility_id", "apc_code", "apc_desc", "beneficiaries", "services", "avg_charges", "avg_allowed",
+             "avg_medicare_payment", "tx_median_medicare_payment"]
+    scols = ["name", "hospitals", "rural", "beds", "avg_stars", "median_margin", "net_patient_revenue", "facility_ids"]
+    chcols = ["effective_date", "chow_type", "seller_ccn", "seller_name", "seller_dba", "buyer_ccn", "buyer_name", "buyer_dba"]
+    pcols = ["facility_id", "base", "hac", "hac_penalty", "hrrp_count", "hrrp_over_count", "vbp", "hrrp_cap", "vbp_withhold"]
+    for h in summary:
+        o = own_by.get(h["facility_id"]) or {}
+        h["system"] = (o.get("system") or {}).get("name")
+        p_ = pos_by.get(h["facility_id"]) or {}
+        h["service_count"], h["operating_rooms"], h["staff_rn"] = p_.get("service_count"), p_.get("operating_rooms"), p_.get("staff_rn")
+        h["hac_penalty_estimate"] = (pen_by.get(h["facility_id"]) or {}).get("hac_penalty")
+        h["medicare_service_area_cases"] = (mkt_by.get(h["facility_id"]) or {}).get("cases")
     ccols = ["geo_level", "geo_code", "name", "year", "benes_total", "ma_rate", "avg_age", "dual_pct", "pymt_per_capita_std",
              "ip_stays_per_1000", "er_visits_per_1000", "readmission_pct"]
     files = [("hospitals.csv", "one row per hospital with headline figures", summary, hcols),
              ("measures.csv", "every published measure for every hospital", hm, mcols),
              ("finances.csv", "cost report figures and ratios", marts.get("finance", []), fcols),
              ("inpatient_drg.csv", "Medicare discharges and payments by hospital and diagnosis group", marts.get("hospital_drg", []), dcols),
-             ("county_medicare.csv", "Medicare population and spending by county and year", marts.get("county_context", []), ccols)]
+             ("county_medicare.csv", "Medicare population and spending by county and year", marts.get("county_context", []), ccols),
+             ("outpatient.csv", "Medicare outpatient services and payments by hospital and payment group (APC)", marts.get("hospital_apc", []), ocols),
+             ("systems.csv", "health systems and owners with two or more hospitals", [dict(x, facility_ids=" ".join(x["facility_ids"])) for x in systems], scols),
+             ("ownership_changes.csv", "hospital sales and mergers reported to Medicare", marts.get("sales", []), chcols),
+             ("payment_programs.csv", "Medicare readmission, hospital-acquired condition and value-based purchasing exposure, estimated", [{"facility_id": f, **p_, "hrrp_over_count": len(p_["hrrp_over"])} for f, p_ in pen_by.items()], pcols)]
     for name, _, rows, cols in files:
         site.files[f"/downloads/{name}"] = to_csv(rows, cols)
     put("/downloads/", "downloads.html", f"Download the data | {settings.site_name}",
@@ -313,12 +391,14 @@ def render_site(marts: dict, settings: Settings) -> Site:
                                                                    "higher_is_better", "tx_value", "tx_value_basis", "national_value",
                                                                    "period_start", "period_end", "show_on_page")}
     site.files["/api/v1/measures.json"] = json.dumps(list(measures_api.values()), separators=(",", ":"), default=str).encode()
+    site.files["/api/v1/outpatient.json"] = json.dumps(marts.get("apc_summary", []), separators=(",", ":"), default=str).encode()
+    site.files["/api/v1/systems.json"] = json.dumps([{k: x[k] for k in scols} for x in systems], separators=(",", ":"), default=str).encode()
     site.files["/api/v1/drg.json"] = json.dumps(marts.get("drg_summary", []), separators=(",", ":"), default=str).encode()
     site.files["/api/v1/index.json"] = json.dumps({
         "name": f"{settings.site_name} API", "version": 1, "data_loaded": marts["last_load"].get("data_loaded_at"),
         "cms_release": marts["last_load"].get("source_release_date"), "state": settings.state,
         "endpoints": ["/api/v1/hospitals.json", "/api/v1/hospitals/{facility_id}.json", "/api/v1/measures.json",
-                      "/api/v1/drg.json"],
+                      "/api/v1/drg.json", "/api/v1/outpatient.json", "/api/v1/systems.json"],
         "csv": [f"/downloads/{f}" for f, *_ in files], "licence": "Source data: CMS, public domain."}, indent=1).encode()
 
     runs = [r for r in marts.get("runs", []) if r.get("status") in ("success", "partial")][-10:][::-1]

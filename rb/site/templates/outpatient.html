@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block main %}
+<nav class="crumbs" aria-label="Breadcrumb"><a href="/">{{ site.state_name }}</a> › <a href="/outpatient/">Outpatient services</a> › APC {{ d.apc_code }}</nav>
+<h1>{{ d.apc_desc }}</h1>
+<p>Ambulatory payment classification {{ d.apc_code }}. Medicare fee-for-service outpatient services in {{ op_year or 'the latest year' }} at {{ site.state_name }} hospitals with 11 or more patients in this group.</p>
+<section class="tiles">
+<div class="tile"><span class="k">{{ d.services|fmt }}</span><span class="l">Services</span></div>
+<div class="tile"><span class="k">{{ d.hospitals }}</span><span class="l">Hospitals</span></div>
+<div class="tile"><span class="k">{{ d.median_medicare_payment|money }}</span><span class="l">Median average Medicare payment</span></div>
+<div class="tile"><span class="k">{{ d.median_charges|money }}</span><span class="l">Median average charge</span></div>
+</section>
+<h2 id="compare-prices">Compare prices and quality</h2>
+<p>Payments for this service at each hospital, beside the hospital's quality results. Type a city, county or hospital to narrow the list, tick up to six hospitals and compare them in full.</p>
+<form class="filters" id="tfilter" hidden role="search" onsubmit="return false">
+<label for="tf-q">Filter by city, county or hospital</label> <input id="tf-q" type="search" data-filter-table="hosp" autocomplete="off">
+<span id="tf-count" aria-live="polite"></span>
+<a class="btn" id="cmp-go" href="/compare/" hidden>Compare selected</a>
+</form>
+<div class="tscroll"><table class="list sortable" id="hosp"><thead><tr>
+<th scope="col"><span class="sr-only">Select</span></th>
+<th scope="col"><button type="button" data-sort="1">Hospital</button></th><th scope="col"><button type="button" data-sort="2">City</button></th>
+<th scope="col"><button type="button" data-sort="3" data-num="1">Services</button></th>
+<th scope="col"><button type="button" data-sort="4" data-num="1">Average Medicare payment</button></th>
+<th scope="col"><button type="button" data-sort="5" data-num="1">Average allowed amount</button></th>
+<th scope="col"><button type="button" data-sort="6" data-num="1">Average charge</button></th>
+<th scope="col"><button type="button" data-sort="7" data-num="1">Overall stars</button></th>
+<th scope="col"><button type="button" data-sort="8" data-num="1">Would recommend</button></th></tr></thead><tbody>
+{% for r in rows %}<tr data-search="{{ (r.h.name ~ ' ' ~ r.h.city ~ ' ' ~ r.h.county)|lower }}"><td><input type="checkbox" class="pick" value="{{ r.h.facility_id }}" aria-label="Select {{ r.h.name|title }}"></td><td><a href="{{ r.h.url_path }}#outpatient">{{ r.h.name|title }}</a></td><td>{{ r.h.city|title }}</td><td data-v="{{ r.services or 0 }}">{{ r.services|fmt }}</td><td data-v="{{ r.avg_medicare_payment or 0 }}">{{ r.avg_medicare_payment|money }}</td><td data-v="{{ r.avg_allowed or 0 }}">{{ r.avg_allowed|money }}</td><td data-v="{{ r.avg_charges or 0 }}">{{ r.avg_charges|money }}</td><td data-v="{{ r.h.overall_rating_num if r.h.overall_rating_num is not none else -1 }}">{{ r.h.overall_rating_num|fmt('stars') }}</td><td data-v="{{ r.h.recommend_pct if r.h.recommend_pct is not none else -1 }}">{{ r.h.recommend_pct|fmt('percent') }}</td></tr>{% endfor %}
+</tbody></table></div>
+<p class="note">The allowed amount is what Medicare and the patient together pay; the Medicare payment is Medicare's part. Charges are the hospital's list prices. What you pay depends on your insurance.</p>
+{% endblock %}
+{% block scripts %}<script src="/static/site.js?v={{ asset_v }}" defer></script>{% endblock %}

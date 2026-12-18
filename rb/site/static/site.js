@@ -4,8 +4,8 @@
     var tb=t.tBodies[0], rows=[].slice.call(tb.rows);
     rows.sort(function(a,b){
       var x=a.cells[col], y=b.cells[col];
-      var vx=num?parseFloat(x.dataset.v):x.textContent.trim().toLowerCase();
-      var vy=num?parseFloat(y.dataset.v):y.textContent.trim().toLowerCase();
+      var vx=num?parseFloat(x.dataset.v):(x.dataset.v||x.textContent.trim().toLowerCase());
+      var vy=num?parseFloat(y.dataset.v):(y.dataset.v||y.textContent.trim().toLowerCase());
       if(num){ if(vx<0&&vy>=0) return 1; if(vy<0&&vx>=0) return -1; }
       return (vx<vy?-1:vx>vy?1:0)*dir;
     });
@@ -22,6 +22,7 @@
       });
     });
   });
+  var pb=document.getElementById('print-btn'); if(pb) pb.addEventListener('click',function(){window.print()});
   var tf=document.getElementById('tfilter');
   if(tf){ tf.hidden=false; var tq=document.getElementById('tf-q'), tc=document.getElementById('tf-count'),
       trs=[].slice.call(document.querySelectorAll('#'+tq.dataset.filterTable+' tbody tr')), es=document.documentElement.lang==='es';

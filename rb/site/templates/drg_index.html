@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block main %}
 <h1>Medicare inpatient services in {{ site.state_name }}</h1>
-<p>Medicare fee-for-service hospital stays in {{ inp_year }} by diagnosis-related group (DRG), the groups Medicare uses to pay for a hospital stay. {{ drgs|length }} groups across {{ site.state_name }} hospitals. CMS leaves out any hospital with fewer than 11 discharges in a group.</p>
+<p>Medicare fee-for-service hospital stays in {{ inp_year }} by diagnosis-related group (DRG), the groups Medicare uses to pay for a hospital stay. {{ drgs|length }} groups across {{ site.state_name }} hospitals. CMS leaves out any hospital with fewer than 11 discharges in a group. For tests, scans, procedures and visits that do not need a stay, see <a href="/outpatient/">outpatient services</a>.</p>
 <form class="filters" id="tfilter" hidden role="search" onsubmit="return false">
 <label for="tf-q">Find a service</label> <input id="tf-q" type="search" data-filter-table="hosp" placeholder="For example: knee, heart failure, sepsis" autocomplete="off">
 <span id="tf-count" aria-live="polite"></span>

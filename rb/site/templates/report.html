@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block main %}
+<nav class="crumbs noprint" aria-label="Breadcrumb"><a href="/">{{ site.state_name }}</a> › <a href="{{ h.url_path }}">{{ h.name|title }}</a> › Benchmark report</nav>
+<div class="report">
+<header class="rep-head">
+<h1>{{ h.name|title }}: benchmark report</h1>
+<p>{{ h.city|title }}, {{ h.county|title }} County · {{ h.hospital_type }} · {{ h.ownership }}{% if h.beds %} · {{ h.beds|fmt }} beds{% endif %}{% if h.rural_urban %} · {{ h.rural_urban }}{% endif %}</p>
+<p>Peer group: <strong>{{ h.peer_group }}</strong></p>
+<p>Peer hospitals: {{ peer_n }}</p>
+<p>Compared with the peer-group median and the {{ site.state_name }} median of all hospitals.</p>
+<p class="noprint"><button type="button" class="btn" id="print-btn">Print or save as PDF</button> <a class="btn ghost" href="{{ h.url_path }}">Full hospital page</a></p>
+</header>
+{% if notes %}<section><h2>What stands out</h2><ul class="standout">{% for kind, text in notes %}<li class="{{ kind }}">{{ text }}</li>{% endfor %}</ul>
+<p class="note">Automatic comparisons against the peer-group median. They describe the data; they are not advice.</p></section>{% endif %}
+<section><h2>Scorecard</h2>
+<div class="tscroll"><table class="measures scorecard"><thead><tr><th scope="col">Measure</th><th scope="col">This hospital</th><th scope="col">Peer median</th><th scope="col">{{ site.state_name }} median</th><th scope="col">Against peers</th></tr></thead><tbody>
+{% for g, rows in card %}<tr class="grp"><th scope="rowgroup" colspan="5">{{ g }}</th></tr>
+{% for r in rows %}<tr><th scope="row">{{ r.label }}</th><td><strong>{% if r.unit == 'money' %}{{ r.v|money }}{% else %}{{ r.v|fmt(r.unit) }}{% endif %}</strong></td><td>{% if r.unit == 'money' %}{{ r.peer|money }}{% else %}{{ r.peer|fmt(r.unit) }}{% endif %}</td><td>{% if r.unit == 'money' %}{{ r.tx|money }}{% else %}{{ r.tx|fmt(r.unit) }}{% endif %}</td><td class="{{ r.cls }}">{{ r.verdict }}</td></tr>{% endfor %}
+{% endfor %}
+</tbody></table></div>
+</section>
+<section><h2>Medicare payment programs</h2>
+<table class="measures kv"><tbody>
+<tr><th scope="row">Base Medicare DRG payments in the latest cost report</th><td>{{ pen.base|money }}</td></tr>
+<tr><th scope="row">Hospital-acquired condition program 1% payment cut</th><td>{{ pen.hac or 'Not available' }}</td></tr>
+{% if pen.hac_penalty %}<tr><th scope="row">Estimated yearly cut</th><td>{{ pen.hac_penalty|money }}</td></tr>{% endif %}
+<tr><th scope="row">Readmission conditions above expected</th><td>{{ pen.hrrp_over|length }} / {{ pen.hrrp_count }}</td></tr>
+{% for n, v in pen.hrrp_over %}<tr><th scope="row">{{ n|capitalize }}</th><td>{{ '%.3f'|format(v) }}</td></tr>{% endfor %}
+{% if pen.hrrp_cap %}<tr><th scope="row">Largest possible readmissions cut (3%)</th><td>{{ pen.hrrp_cap|money }}</td></tr>{% endif %}
+<tr><th scope="row">Value-based purchasing score (out of 100)</th><td>{{ pen.vbp|fmt }}</td></tr>
+{% if pen.vbp_withhold %}<tr><th scope="row">Withheld under value-based purchasing (2%)</th><td>{{ pen.vbp_withhold|money }}</td></tr>{% endif %}
+</tbody></table>
+</section>
+{% if mkt %}<section><h2>Market</h2>
+<table class="measures kv"><tbody>
+<tr><th scope="row">Reported Medicare cases</th><td>{{ mkt.cases|fmt }}</td></tr>
+<tr><th scope="row">Cases from its own county</th><td>{{ mkt.home_pct|fmt('percent') }}</td></tr>
+<tr><th scope="row">ZIP codes making up 75% of cases</th><td>{{ mkt.psa_zips }}</td></tr>
+{% if home_mkt %}<tr><th scope="row">Home county residents treated in the county</th><td>{{ home_mkt.stay_pct|fmt('percent') }}</td></tr>{% endif %}
+</tbody></table>
+<table class="measures"><thead><tr><th scope="col">Patient's county</th><th scope="col">Cases</th><th scope="col">Share of the county's cases</th></tr></thead><tbody>
+{% for c in mkt.counties[:6] %}<tr><th scope="row">{{ c.county }}</th><td>{{ c.cases|fmt }}</td><td>{{ c.share|fmt('percent') if c.county != 'Outside Texas' else '' }}</td></tr>{% endfor %}
+</tbody></table>
+</section>{% endif %}
+{% if drgs or apcs %}<section><h2>Prices against {{ site.state_name }}</h2>
+{% if drgs %}<table class="measures"><thead><tr><th scope="col">Inpatient group</th><th scope="col">Discharges</th><th scope="col">Medicare payment</th><th scope="col">{{ site.state_name }} median</th></tr></thead><tbody>
+{% for d in drgs[:8] %}<tr><th scope="row">{{ d.drg_desc|capitalize }}</th><td>{{ d.discharges|fmt }}</td><td>{{ d.avg_medicare_payment|money }}</td><td>{{ d.tx_median_medicare_payment|money }}</td></tr>{% endfor %}
+</tbody></table>{% endif %}
+{% if apcs %}<table class="measures"><thead><tr><th scope="col">Outpatient group</th><th scope="col">Services</th><th scope="col">Medicare payment</th><th scope="col">{{ site.state_name }} median</th></tr></thead><tbody>
+{% for a in apcs[:8] %}<tr><th scope="row">{{ a.apc_desc }}</th><td>{{ a.services|fmt }}</td><td>{{ a.avg_medicare_payment|money }}</td><td>{{ a.tx_median_medicare_payment|money }}</td></tr>{% endfor %}
+</tbody></table>{% endif %}
+</section>{% endif %}
+<section><h2>Ownership and capabilities</h2>
+<table class="measures kv"><tbody>
+{% if own.system %}<tr><th scope="row">Health system</th><td><a href="/system/{{ own.system.slug }}/">{{ own.system.name|title }}</a></td></tr>{% endif %}
+{% if own.enrollment and own.enrollment.proprietary_nonprofit %}<tr><th scope="row">Tax status</th><td>{{ own.enrollment.proprietary_nonprofit }}</td></tr>{% endif %}
+{% if pos %}<tr><th scope="row">Listed services</th><td>{{ pos.service_count }}</td></tr>
+<tr><th scope="row">Operating rooms</th><td>{{ pos.operating_rooms|fmt }}</td></tr>
+<tr><th scope="row">Registered nurses</th><td>{{ pos.staff_rn|fmt }}</td></tr>{% endif %}
+<tr><th scope="row">Price transparency actions</th><td>{{ hpt|length }}</td></tr>
+{% if hpt %}<tr><th scope="row">Latest action</th><td>{{ hpt[0].action }} ({{ hpt[0].action_date|d_short }})</td></tr>{% endif %}
+</tbody></table>
+</section>
+<p class="note">Sources: CMS Provider Data Catalog, Medicare cost reports, Medicare inpatient and outpatient utilization files, Hospital Service Area file, Provider of Services file, Medicare ownership files. Cost reports are self-reported and unaudited. Dollar estimates apply program percentages to cost-report DRG payments.</p>
+</div>
+{% endblock %}
+{% block scripts %}<script src="/static/site.js?v={{ asset_v }}" defer></script>{% endblock %}

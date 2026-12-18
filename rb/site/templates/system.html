@@ -1,0 +1,18 @@
+{% extends "base.html" %}{% from "_macros.html" import hospital_table %}
+{% block main %}
+<nav class="crumbs" aria-label="Breadcrumb"><a href="/">{{ site.state_name }}</a> › <a href="/systems/">Systems</a> › {{ s.name|title }}</nav>
+<h1>{{ s.name|title }}</h1>
+<p>{{ s.hospitals }} {{ site.state_name }} hospital{{ '' if s.hospitals == 1 else 's' }} where this organization, or a company in the same chain, has an ownership stake or operational control according to Medicare's ownership records.</p>
+<section class="tiles">
+<div class="tile"><span class="k">{{ s.hospitals }}</span><span class="l">Hospitals</span></div>
+<div class="tile"><span class="k">{{ s.rural }}</span><span class="l">Rural hospitals</span></div>
+<div class="tile"><span class="k">{{ s.beds|fmt }}</span><span class="l">Beds</span></div>
+<div class="tile"><span class="k">{{ '%.1f'|format(s.avg_stars) if s.avg_stars else 'Not rated' }}</span><span class="l">Average overall stars</span><span class="cmp">{{ site.state_name }} {{ '%.1f'|format(state_stars) }}</span></div>
+<div class="tile"><span class="k">{{ s.median_margin|fmt('percent') }}</span><span class="l">Median operating margin</span><span class="cmp">{{ site.state_name }} {{ texas_margin|fmt('percent') }}</span></div>
+<div class="tile"><span class="k">{{ s.net_patient_revenue|money }}</span><span class="l">Net patient revenue</span></div>
+</section>
+{% if s.aka %}<p class="note">Related companies in the ownership records: {{ s.aka[:8]|map('title')|join('; ') }}.</p>{% endif %}
+<h2>Hospitals</h2>
+{{ hospital_table(hs) }}
+{% endblock %}
+{% block scripts %}<script src="/static/site.js?v={{ asset_v }}" defer></script>{% endblock %}

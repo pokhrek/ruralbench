@@ -28,7 +28,25 @@ KEYS = {
     "drg_result": ("facility_id", "drg_code"),
     "finance_history": ("facility_id", "source_dataset"),
     "county_context": ("geo_level", "geo_code", "year"),
+    "hospital_enrollment": ("enrollment_id",),
+    "hospital_owner": ("enrollment_id", "owner_associate_id", "role_code"),
+    "ownership_change": ("buyer_enrollment_id", "seller_enrollment_id", "effective_date"),
+    "service_area": ("facility_id", "zip"),
+    "outpatient_result": ("facility_id", "apc_code"),
+    "hospital_pos": ("facility_id",),
+    "hpt_enforcement": ("case_id", "action", "action_date"),
 }
+
+# Medicare CCNs carry the state in their first two characters (Texas: 45, and 67 for newer hospitals).
+CCN_PREFIX = {"TX": ("45", "67")}
+
+
+def _row_in_state(cfg, r, st):
+    col = cfg.state_column or ""
+    if col.startswith("ccn:"):
+        cols = col[4:].split("|")
+        return any((r.get(c) or "").strip().startswith(CCN_PREFIX.get(st, ("~",))) for c in cols)
+    return (r.get(col) or "").strip().upper() == st
 
 
 def mid(v: str) -> str:
@@ -63,7 +81,7 @@ def read_csv_filtered(data: bytes, cfg: DatasetConfig, state: str) -> tuple[list
     st = state.upper()
     for r in reader:
         total += 1
-        if not cfg.state_filter or (r.get(cfg.state_column) or "").strip().upper() == st:
+        if not cfg.state_filter or _row_in_state(cfg, r, st):
             keep.append(r)
     return list(reader.fieldnames or []), total, keep
 
@@ -344,6 +362,7 @@ def _hcris(cfg, rows):
         "other_income": "Total Other Income", "net_income": "Net Income", "cost_to_charge_ratio": "Cost To Charge Ratio",
         "medicaid_net_revenue": "Net Revenue from Medicaid", "dsh_adjustment": "Disproportionate Share Adjustment",
         "ime_payment": "Total IME Payment", "contract_labor": "Contract Labor: Direct Patient Care",
+        "drg_amounts": "DRG Amounts Other Than Outlier Payments", "outlier_payments": "Outlier Payments For Discharges",
     }
     out = []
     for fid, r in best.items():
@@ -423,10 +442,126 @@ def _inp_drg(cfg, rows):
         "avg_medicare_payment": parse_number(_g(r, "Avg_Mdcr_Pymt_Amt"))} for r in rows]}
 
 
+def _yn(v):
+    return (v or "").strip().upper() == "Y"
+
+
+def _enrollment(cfg, rows):
+    out = []
+    for r in rows:
+        ccn = _g(r, "CCN")
+        if not ccn:
+            continue
+        out.append({"enrollment_id": _g(r, "ENROLLMENT ID"), "facility_id": ccn, "npi": _g(r, "NPI"),
+                    "associate_id": _g(r, "ASSOCIATE ID"), "legal_name": _g(r, "ORGANIZATION NAME"),
+                    "dba_name": _g(r, "DOING BUSINESS AS NAME"), "incorporation_date": parse_date(_g(r, "INCORPORATION DATE")),
+                    "incorporation_state": _g(r, "INCORPORATION STATE"), "structure": _g(r, "ORGANIZATION TYPE STRUCTURE"),
+                    "proprietary_nonprofit": {"P": "For-profit", "N": "Nonprofit"}.get(_g(r, "PROPRIETARY NONPROFIT") or "", None),
+                    "location_type": _g(r, "PRACTICE LOCATION TYPE"),
+                    "reh_conversion_date": parse_date(_g(r, "REH CONVERSION DATE"))})
+    return {"hospital_enrollment": out}
+
+
+_OWNER_FLAGS = {"CORPORATION - OWNER": "Corporation", "LLC - OWNER": "LLC", "HOLDING COMPANY - OWNER": "Holding company",
+                "INVESTMENT FIRM - OWNER": "Investment firm", "PRIVATE EQUITY COMPANY - OWNER": "Private equity",
+                "REIT - OWNER": "REIT", "CHAIN HOME OFFICE - OWNER": "Chain home office",
+                "NON PROFIT - OWNER": "Nonprofit", "FOR PROFIT - OWNER": "For-profit",
+                "MANAGEMENT SERVICES COMPANY - OWNER": "Management company", "MEDICAL PROVIDER SUPPLIER - OWNER": "Medical provider"}
+
+
+def _owners(cfg, rows):
+    """Organisation owners only. Individual owners and officers are people; the site does not publish them."""
+    out = []
+    for r in rows:
+        if _g(r, "TYPE - OWNER") != "O":
+            continue
+        out.append({"enrollment_id": _g(r, "ENROLLMENT ID"), "owner_associate_id": _g(r, "ASSOCIATE ID - OWNER"),
+                    "role_code": _g(r, "ROLE CODE - OWNER"), "role": _g(r, "ROLE TEXT - OWNER"),
+                    "owner_name": _g(r, "ORGANIZATION NAME - OWNER"), "owner_dba": _g(r, "DOING BUSINESS AS NAME - OWNER"),
+                    "owner_city": _g(r, "CITY - OWNER"), "owner_state": _g(r, "STATE - OWNER"),
+                    "pct": parse_number(_g(r, "PERCENTAGE OWNERSHIP")), "since": parse_date(_g(r, "ASSOCIATION DATE - OWNER")),
+                    "owner_types": ", ".join(v for k, v in _OWNER_FLAGS.items() if _yn(r.get(k))) or None,
+                    "owned_by_another": _yn(r.get("OWNED BY ANOTHER ORG OR IND - OWNER"))})
+    return {"hospital_owner": out}
+
+
+def _chow(cfg, rows):
+    return {"ownership_change": [{
+        "buyer_enrollment_id": _g(r, "ENROLLMENT ID - BUYER"), "seller_enrollment_id": _g(r, "ENROLLMENT ID - SELLER"),
+        "effective_date": parse_date(_g(r, "EFFECTIVE DATE")), "chow_type": _g(r, "CHOW TYPE TEXT"),
+        "buyer_ccn": _g(r, "CCN - BUYER"), "buyer_name": _g(r, "ORGANIZATION NAME - BUYER"),
+        "buyer_dba": _g(r, "DOING BUSINESS AS NAME - BUYER"), "seller_ccn": _g(r, "CCN - SELLER"),
+        "seller_name": _g(r, "ORGANIZATION NAME - SELLER"), "seller_dba": _g(r, "DOING BUSINESS AS NAME - SELLER")}
+        for r in rows]}
+
+
+def _service_area(cfg, rows):
+    """Medicare discharges by the patient's home ZIP. CMS masks counts under 11 with '*'; those rows are skipped."""
+    out = []
+    for r in rows:
+        if parse_number(_g(r, "TOTAL_CASES")) is None:
+            continue  # masked (fewer than 11 cases); nothing to show
+        out.append({"facility_id": _g(r, "MEDICARE_PROV_NUM"), "zip": (_g(r, "ZIP_CD_OF_RESIDENCE") or "")[:5],
+                    "cases": parse_number(_g(r, "TOTAL_CASES")), "days": parse_number(_g(r, "TOTAL_DAYS_OF_CARE")),
+                    "charges": parse_number(_g(r, "TOTAL_CHARGES"))})
+    return {"service_area": out}
+
+
+def _outpatient(cfg, rows):
+    return {"outpatient_result": [{
+        "facility_id": _g(r, "Rndrng_Prvdr_CCN"), "apc_code": _g(r, "APC_Cd"), "apc_desc": _g(r, "APC_Desc"),
+        "beneficiaries": parse_number(_g(r, "Bene_Cnt")), "services": parse_number(_g(r, "CAPC_Srvcs")),
+        "avg_charges": parse_number(_g(r, "Avg_Tot_Sbmtd_Chrgs")), "avg_allowed": parse_number(_g(r, "Avg_Mdcr_Alowd_Amt")),
+        "avg_medicare_payment": parse_number(_g(r, "Avg_Mdcr_Pymt_Amt"))} for r in rows]}
+
+
+POS_SERVICES = {
+    "DCTD_ER_SRVC_CD": "Emergency department", "SHCK_TRMA_SRVC_CD": "Trauma care", "ICU_SRVC_CD": "Intensive care unit",
+    "CRNRY_CARE_UNIT_SRVC_CD": "Coronary care unit", "SRGCL_ICU_SRVC_CD": "Surgical ICU", "NEONTL_ICU_SRVC_CD": "Neonatal ICU",
+    "PED_ICU_SRVC_CD": "Pediatric ICU", "OB_SRVC_CD": "Obstetrics (labor and delivery)", "NEONTL_NRSRY_SRVC_CD": "Newborn nursery",
+    "PED_SRVC_CD": "Pediatrics", "CRDC_CTHRTZTN_LAB_SRVC_CD": "Cardiac catheterization lab",
+    "OPEN_HRT_SRGRY_SRVC_CD": "Open-heart surgery", "NRSRGCL_SRVC_CD": "Neurosurgery", "ORTHPDC_SRGY_SRVC_CD": "Orthopedic surgery",
+    "ORGN_TRNSPLNT_SRVC_CD": "Organ transplant", "BURN_CARE_UNIT_SRVC_CD": "Burn unit", "CHMTHRPY_SRVC_CD": "Chemotherapy",
+    "THRPTC_RDLGY_SRVC_CD": "Radiation therapy", "MGNTC_RSNC_IMG_SRVC_CD": "MRI", "CT_SCAN_SRVC_CD": "CT scan",
+    "PET_SCAN_SRVC_CD": "PET scan", "NUCLR_MDCN_SRVC_CD": "Nuclear medicine", "ACUTE_RNL_DLYS_SRVC_CD": "Dialysis",
+    "PSYCH_SRVC_CD": "Inpatient psychiatric care", "EMER_PSYCH_SRVC_CD": "Emergency psychiatric care",
+    "ALCHL_DRUG_SRVC_CD": "Alcohol and drug treatment", "OP_SRGRY_UNIT_SRVC_CD": "Outpatient surgery",
+    "URGNT_CARE_SRVC_CD": "Urgent care", "CARF_IP_REHAB_SRVC_CD": "Inpatient rehabilitation",
+}
+POS_STAFF = {"RN_CNT": "Registered nurses", "LPN_LVN_CNT": "Licensed vocational nurses", "NRS_PRCTNR_CNT": "Nurse practitioners",
+             "PHYSN_ASTNT_CNT": "Physician assistants", "REG_PHRMCST_CNT": "Pharmacists", "PHYS_THRPST_CNT": "Physical therapists",
+             "INHLTN_THRPST_CNT": "Respiratory therapists", "RDLGY_TCHNCN_CNT": "Radiology technicians"}
+
+
+def _pos(cfg, rows):
+    out = []
+    for r in rows:
+        if _g(r, "PRVDR_CTGRY_CD") != "01" or (_g(r, "PGM_TRMNTN_CD") or "00") != "00":
+            continue
+        svc = [label for col, label in POS_SERVICES.items() if (_g(r, col) or "0") not in ("0", "")]
+        row = {"facility_id": _g(r, "PRVDR_NUM"), "pos_name": _g(r, "FAC_NAME"),
+               "certified_beds": parse_number(_g(r, "CRTFD_BED_CNT")), "beds": parse_number(_g(r, "BED_CNT")),
+               "operating_rooms": parse_number(_g(r, "OPRTG_ROOM_CNT")), "offsite_locations": parse_number(_g(r, "OFSITE_LCTN_CNT")),
+               "psych_unit_beds": parse_number(_g(r, "PSYCH_UNIT_BED_CNT")), "rehab_unit_beds": parse_number(_g(r, "REHAB_UNIT_BED_CNT")),
+               "medical_school_affiliation": _g(r, "MDCL_SCHL_AFLTN_CD") not in (None, "", "4"),
+               "chow_count": parse_number(_g(r, "CHOW_CNT")), "last_chow_date": parse_date(_g(r, "CHOW_DT")),
+               "certification_date": parse_date(_g(r, "CRTFCTN_DT")), "services": "|".join(svc), "service_count": len(svc)}
+        for col, label in POS_STAFF.items():
+            row["staff_" + col.lower().replace("_cnt", "")] = parse_number(_g(r, col))
+        out.append(row)
+    return {"hospital_pos": out}
+
+
+def _hpt(cfg, rows):
+    return {"hpt_enforcement": [{
+        "case_id": _g(r, "Case_ID"), "hosp_name": _g(r, "Hosp_Name"), "address": _g(r, "Hosp_Address"),
+        "city": _g(r, "City"), "action": _g(r, "Action"), "action_date": parse_date(_g(r, "Date_of_Action"))} for r in rows]}
+
+
 def filter_state(cfg: DatasetConfig, rows: Iterable[dict], state: str) -> list[dict]:
     if not cfg.state_filter:
         return list(rows)
-    return [r for r in rows if (r.get(cfg.state_column) or "").strip().upper() == state.upper()]
+    return [r for r in rows if _row_in_state(cfg, r, state.upper())]
 
 
 def normalize(cfg: DatasetConfig, rows: list[dict], state: str) -> dict[str, list[dict]]:
@@ -446,7 +581,9 @@ def normalize(cfg: DatasetConfig, rows: list[dict], state: str) -> dict[str, lis
     if k == "footnote":
         return _footnote(cfg, rows)
     extra = {"hrrp": _hrrp, "hac": _hac, "vbp": _vbp, "pi": _pi, "hcris": _hcris,
-             "inpatient_provider": _inp_provider, "hcris_trend": _hcris_trend, "inpatient_drg": _inp_drg}
+             "inpatient_provider": _inp_provider, "hcris_trend": _hcris_trend, "inpatient_drg": _inp_drg,
+             "enrollment": _enrollment, "owners": _owners, "chow": _chow, "service_area": _service_area,
+             "outpatient": _outpatient, "pos": _pos, "hpt_enforcement": _hpt}
     if k == "county_context":
         return _county_context(cfg, rows, state)
     if k in extra:

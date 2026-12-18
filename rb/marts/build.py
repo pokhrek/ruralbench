@@ -542,7 +542,11 @@ def build_marts(store: Store, settings: Settings, run: dict | None = None) -> di
     for row in summary:
         row["x"], row["y"] = project(counties_geo, row["lat"], row["lon"]) if row["lat"] is not None else (None, None)
     store.write("mart.county_context", ctx)
-    return {"runs": store.read("ops.load_run"), "county_context": ctx, "change_log": change_log, "ctx_latest": ctx_latest, "ctx_trend": ctx_trend, "ctx_year": latest_year,
+    from rb.marts.extra import build_extra
+    extra = build_extra(store, summary, finance, hm_rows, counties_geo, zips)
+    extra["svc_year"] = years.get("hosp-svc-area")
+    extra["op_year"] = years.get("mup-out-apc")
+    return {**extra, "runs": store.read("ops.load_run"), "county_context": ctx, "change_log": change_log, "ctx_latest": ctx_latest, "ctx_trend": ctx_trend, "ctx_year": latest_year,
             "map": {"width": counties_geo["width"], "height": counties_geo["height"], "counties": map_counties},
             "finance_trend": trend_by, "inp_year": years.get("mup-inp-prv", "the latest year"), "fin_year": years.get("hcris"),
             "finance": finance, "fin_medians": fin_medians, "inpatient": inpatient, "inp_median": inp_median,

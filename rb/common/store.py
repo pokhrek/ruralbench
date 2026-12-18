@@ -175,6 +175,8 @@ class BigQueryStore(Store):
         if partition_field:
             cfg.time_partitioning = bq.TimePartitioning(field=partition_field,
                                                         expiration_ms=5 * 366 * 86400 * 1000)  # COST-6
+            # a new column in a later release is added to the history table, not rejected
+            cfg.schema_update_options = [bq.SchemaUpdateOption.ALLOW_FIELD_ADDITION]
         clean = [{k: v for k, v in r.items() if v is not None} for r in rows]
         self.bq.load_table_from_json(clean, table_id, job_config=cfg).result()
 

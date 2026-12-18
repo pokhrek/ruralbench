@@ -21,5 +21,11 @@
 {% endif %}
 <h2>Hospitals</h2>
 {{ hospital_table(hs) }}
+{% if cm %}<h2 id="market">Where residents go for hospital care</h2>
+<p>{{ cm.cases|fmt }} reported Medicare inpatient cases for residents of {{ g.name|title }} County ({{ svc_year or 'latest year' }}, Hospital Service Area file). {{ cm.stay_pct|fmt('percent') }} were treated at a hospital in the county.</p>
+<div class="tscroll"><table class="measures"><thead><tr><th scope="col">Hospital</th><th scope="col">City</th><th scope="col">Cases</th><th scope="col">Share</th></tr></thead><tbody>
+{% for r in cm.hospitals %}<tr><th scope="row"><a href="{{ r.h.url_path }}#market">{{ r.h.name|title }}</a></th><td>{{ r.h.city|title }}</td><td>{{ r.cases|fmt }}</td><td>{{ r.share|fmt('percent') }}</td></tr>{% endfor %}
+</tbody></table></div>
+<p class="note">CMS hides any hospital and ZIP code pair with fewer than 11 cases, so small flows are missing. ZIP codes are placed in the county that contains their centre.</p>{% endif %}
 {% endblock %}
 {% block scripts %}<script src="/static/site.js?v={{ asset_v }}" defer></script>{% endblock %}

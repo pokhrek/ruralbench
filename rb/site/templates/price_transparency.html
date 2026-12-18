@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block main %}
+<h1>Price transparency enforcement in {{ site.state_name }}</h1>
+<p>Since 2021 federal rules require every hospital to post its prices online. CMS checks compliance and publishes the actions it takes. {{ acts|length }} actions involve {{ site.state_name }} hospitals; {{ matched }} of them are linked to a hospital on this site (the rest are rehabilitation, long-term care or other hospitals that Medicare's quality files do not cover).</p>
+<section class="tiles">
+{% for k, n in by_action %}<div class="tile"><span class="k">{{ n }}</span><span class="l">{{ k }}</span></div>{% endfor %}
+</section>
+<form class="filters" id="tfilter" hidden role="search" onsubmit="return false">
+<label for="tf-q">Filter by hospital or city</label> <input id="tf-q" type="search" data-filter-table="hosp" autocomplete="off">
+<span id="tf-count" aria-live="polite"></span>
+</form>
+<div class="tscroll"><table class="list sortable" id="hosp"><thead><tr>
+<th scope="col"><button type="button" data-sort="0">Date</button></th>
+<th scope="col"><button type="button" data-sort="1">Hospital</button></th>
+<th scope="col"><button type="button" data-sort="2">City</button></th>
+<th scope="col"><button type="button" data-sort="3">Action</button></th></tr></thead><tbody>
+{% for a in acts %}<tr data-search="{{ (a.hosp_name ~ ' ' ~ a.city)|lower }}"><td data-v="{{ a.action_date }}">{{ a.action_date|d_short }}</td><td>{% if a.h %}<a href="{{ a.h.url_path }}#price-transparency">{{ a.hosp_name }}</a>{% else %}{{ a.hosp_name }}{% endif %}</td><td>{{ a.city }}</td><td>{{ a.action }}</td></tr>{% endfor %}
+</tbody></table></div>
+<p class="note">Source: CMS Hospital Price Transparency Enforcement Activities and Outcomes. Hospitals are matched by name, city and street number.</p>
+{% endblock %}
+{% block scripts %}<script src="/static/site.js?v={{ asset_v }}" defer></script>{% endblock %}
