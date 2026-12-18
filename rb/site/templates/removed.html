@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block main %}
+<h1>{{ r.name|title }} is no longer listed</h1>
+<p>This hospital does not appear in the CMS release of {{ r.removed_release }}. It may have closed, merged or changed its Medicare certification. Its earlier figures are kept in our records but are no longer published.</p>
+<p><a href="/hospitals/">See all {{ site.state_name }} hospitals</a></p>
+{% endblock %}

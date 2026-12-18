@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block main %}
+<h1>Measures</h1>
+<p>Every measure shown on hospital pages, grouped by topic.</p>
+{% for key, label, ms in groups %}<section><h2>{{ label }}</h2><ul>{% for m in ms %}<li><a href="/measure/{{ m.measure_id|lower }}/">{{ m.plain_name }}</a></li>{% endfor %}</ul></section>{% endfor %}
+{% endblock %}

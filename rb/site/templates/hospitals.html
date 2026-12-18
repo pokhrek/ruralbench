@@ -1,0 +1,15 @@
+{% extends "base.html" %}{% from "_macros.html" import hospital_table %}
+{% block main %}
+<h1>All {{ site.state_name }} hospitals</h1>
+<p>{{ hs|length }} hospitals. Search, filter and sort; every hospital has its own page.</p>
+<div class="filters" id="filters" hidden>
+  <label>Search <input type="search" id="f-q"></label>
+  <label>County <select id="f-county"><option value="">All</option>{% for c in counties %}<option>{{ c }}</option>{% endfor %}</select></label>
+  <label>Type <select id="f-type"><option value="">All</option>{% for t in types %}<option>{{ t }}</option>{% endfor %}</select></label>
+  <label>Overall stars <select id="f-rating"><option value="">All</option>{% for r in ['5','4','3','2','1','Not Available'] %}<option>{{ r }}</option>{% endfor %}</select></label>
+  <label><input type="checkbox" id="f-cah"> Critical access only</label>
+  <span id="f-count" aria-live="polite"></span>
+</div>
+{{ hospital_table(hs) }}
+{% endblock %}
+{% block scripts %}<script src="/static/site.js?v={{ asset_v }}" defer></script>{% endblock %}

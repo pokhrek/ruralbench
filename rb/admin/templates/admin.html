@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>Admin | {{ site.site_name }}</title>
+<style>
+body{font-family:system-ui,Segoe UI,Roboto,Arial,sans-serif;margin:0;color:#1b2430}
+header{background:#12324f;color:#fff;padding:10px 16px;display:flex;justify-content:space-between;align-items:center}
+main{max-width:1200px;margin:0 auto;padding:8px 16px 40px}h2{margin-top:28px}
+table{border-collapse:collapse;width:100%;font-size:.9rem}th,td{border-bottom:1px solid #d9dee5;padding:6px;text-align:left;vertical-align:top}
+thead th{background:#f4f6f9}button{padding:8px 14px;border:1px solid #0b5cad;background:#0b5cad;color:#fff;border-radius:4px;font-size:1rem;cursor:pointer;margin:4px 6px 4px 0}
+button.sec{background:#fff;color:#0b5cad}button:disabled{opacity:.5;cursor:not-allowed}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px}.card{border:1px solid #d9dee5;border-radius:6px;padding:10px}
+.card b{display:block;font-size:1.1rem}.k{font-size:.8rem;color:#4d5866}
+.msg{padding:10px;border-radius:6px;margin:10px 0}.ok{background:#e6f4ea}.bad{background:#fce8e6}.info{background:#e8f0fe}
+.meter{height:14px;background:#e6eaef;border-radius:7px;overflow:hidden;max-width:400px}.meter span{display:block;height:100%;background:#2f6db3}
+.amber span{background:#b26a00}.red span{background:#c5221f}.tscroll{overflow-x:auto}a{color:#0b5cad}
+</style></head>
+<body>
+<header><strong>{{ site.site_name }} admin</strong><span id="who"></span></header>
+<main id="app" data-api-key="{{ cfg.apiKey }}" data-auth-domain="{{ cfg.authDomain }}" data-project="{{ cfg.projectId }}">
+<div id="signin"><p>Sign in with an allowlisted Google account.</p><button id="btn-signin">Sign in with Google</button><p id="signin-err" class="msg bad" hidden></p></div>
+<div id="console" hidden>
+<section><h2>Status</h2><div class="grid" id="status"></div><div id="run-msg"></div></section>
+<section><h2>Actions</h2>
+<button class="sec" data-mode="check">Check for updates</button>
+<button data-mode="refresh"><strong>Load and refresh</strong></button>
+<button class="sec" data-mode="force">Force full reload</button>
+<button class="sec" data-mode="publish">Rebuild and publish site</button>
+<label><input type="checkbox" id="override"> Accept row-count changes over 20% (force only)</label>
+</section>
+<section><h2>Free-tier meter</h2><div id="usage">Loading…</div></section>
+<section><h2>Source status</h2><p><button class="sec" id="btn-sources">Read source catalog</button></p><div class="tscroll" id="sources"></div></section>
+<section><h2>Run history</h2><div class="tscroll" id="runs"></div></section>
+<section><h2>Run detail</h2><div class="tscroll" id="detail"><p>Select a run.</p></div></section>
+<section><h2>Needs review</h2><div id="review"></div></section>
+</div>
+</main>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="/admin/static/admin.js"></script>
+</body></html>

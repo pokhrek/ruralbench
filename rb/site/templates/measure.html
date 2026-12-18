@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block main %}
+<nav class="crumbs" aria-label="Breadcrumb"><a href="/">{{ site.state_name }}</a> › <a href="/measures/">Measures</a> › {{ m.plain_name }}</nav>
+<h1>{{ m.plain_name }}</h1>
+<p>CMS name: {{ m.official_name }} ({{ m.measure_id }}). {% if m.higher_is_better is true %}A higher value is better.{% elif m.higher_is_better is false %}A lower value is better.{% endif %} Collection period {{ m.period_start|d_short }} to {{ m.period_end|d_short }}.</p>
+<section class="tiles">
+<div class="tile"><span class="k">{{ m.tx_value|fmt(m.unit) }}</span><span class="l">{{ site.state_name }}{% if m.tx_value_basis == 'Texas hospital median' %} (hospital median){% endif %}</span></div>
+<div class="tile"><span class="k">{{ m.national_value|fmt(m.unit) }}</span><span class="l">National</span></div>
+<div class="tile"><span class="k">{{ published|length }}</span><span class="l">{{ site.state_name }} hospitals with a published value</span></div>
+</section>
+<h2>{{ site.state_name }} hospitals</h2>
+<p class="note">Listed in order of the published value{% if m.higher_is_better is not none %}, most favourable first{% endif %}. Hospitals without a published value are listed after them.</p>
+<div class="tscroll"><table class="list sortable" id="hosp"><thead><tr><th scope="col"><button type="button" data-sort="0">Hospital</button></th><th scope="col"><button type="button" data-sort="1">City</button></th><th scope="col"><button type="button" data-sort="2" data-num="1">Value</button></th><th scope="col" class="hide-sm">Chart</th><th scope="col">CMS comparison</th></tr></thead><tbody>
+{% for r in published + unpublished %}<tr><td><a href="{{ r.h.url_path }}">{{ r.h.name|title }}</a></td><td>{{ r.h.city|title }}</td><td data-v="{{ r.value_num if r.value_num is not none else -1 }}">{% if r.value_num is not none %}{{ r.value_num|fmt(m.unit) }}{% else %}<span class="na">Not available</span>{% endif %}</td><td class="hide-sm">{{ bar(r.value_num, m.tx_value, m.national_value, m.unit) }}</td><td>{{ r.compared_to_national if r.compared_to_national and r.compared_to_national not in ('Not Available','Not Applicable') else '' }}</td></tr>{% endfor %}
+</tbody></table></div>
+{% endblock %}
+{% block scripts %}<script src="/static/site.js?v={{ asset_v }}" defer></script>{% endblock %}

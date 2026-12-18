@@ -1,0 +1,8 @@
+{% extends "base.html" %}{% from "_macros.html" import hospital_table %}
+{% block main %}
+<nav class="crumbs" aria-label="Breadcrumb"><a href="/">{{ site.state_name }}</a> › <a href="/{{ 'counties' if g.geo_level == 'county' else 'cities' }}/">{{ 'Counties' if g.geo_level == 'county' else 'Cities' }}</a> › {{ g.name|title }}</nav>
+<h1>Hospitals in {{ g.name|title }}{{ ' County' if g.geo_level == 'county' else '' }}, {{ site.state_name }}</h1>
+<p>{{ g.hospitals }} hospital{{ '' if g.hospitals == 1 else 's' }}{% if g.critical_access %}, including {{ g.critical_access }} critical access{% endif %}.{% if g.avg_overall_rating %} Average overall star rating among the {{ g.rated_hospitals }} rated: {{ '%.1f'|format(g.avg_overall_rating) }}.{% endif %}</p>
+{{ hospital_table(hs) }}
+{% endblock %}
+{% block scripts %}<script src="/static/site.js?v={{ asset_v }}" defer></script>{% endblock %}

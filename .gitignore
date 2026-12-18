@@ -1,0 +1,6 @@
+.rbdata/
+public/
+public.tmp/
+__pycache__/
+*.pyc
+.env

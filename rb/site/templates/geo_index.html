@@ -1,0 +1,5 @@
+{% extends "base.html" %}
+{% block main %}
+<h1>{{ site.state_name }} hospitals by {{ level }}</h1>
+<ul class="cols">{% for g in gs %}<li><a href="/{{ level }}/{{ g.slug }}/">{{ g.name|title }}</a> ({{ g.hospitals }})</li>{% endfor %}</ul>
+{% endblock %}

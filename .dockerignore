@@ -1,0 +1,7 @@
+.rbdata
+public
+public.tmp
+tests
+.git
+__pycache__
+*.pyc

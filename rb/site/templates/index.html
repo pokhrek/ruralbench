@@ -1,0 +1,29 @@
+{% extends "base.html" %}{% from "_macros.html" import hospital_table %}
+{% block main %}
+<h1>{{ site.state_name }} hospitals: Medicare quality and cost data</h1>
+<p class="lead">Plain-English pages for all {{ ss.hospitals }} {{ site.state_name }} hospitals in Medicare's public data, compared against {{ site.state_name }} and national figures.</p>
+<p class="stamp-top">Data loaded {{ stamp.loaded }} · CMS release {{ stamp.release }}</p>
+<form class="search" action="/hospitals/" role="search"><label for="q">Find a hospital</label><input id="q" name="q" type="search" placeholder="Name, city or county"><button>Search</button></form>
+<section class="tiles">
+  <div class="tile"><span class="k">{{ ss.hospitals }}</span><span class="l">Hospitals</span></div>
+  <div class="tile"><span class="k">{{ ss.critical_access }}</span><span class="l">Critical access hospitals</span></div>
+  <div class="tile"><span class="k">{{ ss.rural_emergency }}</span><span class="l">Rural emergency hospitals</span></div>
+  <div class="tile"><span class="k">{{ ss.counties }}</span><span class="l">Counties with a hospital</span></div>
+  <div class="tile"><span class="k">{{ ss.rated_hospitals }}</span><span class="l">Hospitals with an overall star rating</span></div>
+  <div class="tile"><span class="k">{{ '%.1f'|format(ss.avg_overall_rating) if ss.avg_overall_rating else '–' }}</span><span class="l">Average overall stars (rated hospitals)</span></div>
+</section>
+<div class="grid2">
+<section><h2>Overall star rating</h2>{{ dist(rating_items) }}
+<p class="note">CMS does not rate every hospital; {{ ss.rating_distribution['Not Available'] }} have no overall rating.</p></section>
+<section><h2>Hospitals by type</h2>{{ dist(type_items) }}</section>
+</div>
+<section><h2>{{ site.state_name }} against the nation</h2>
+<div class="tscroll"><table class="measures"><thead><tr><th scope="col">Measure</th><th scope="col">{{ site.state_name }}</th><th scope="col">National</th><th scope="col" class="hide-sm">Chart</th></tr></thead><tbody>
+{% for h in ss.headline %}<tr><th scope="row"><a href="/measure/{{ h.measure_id|lower }}/">{{ h.plain_name }}</a></th><td>{{ h.tx_value|fmt(h.unit) }}{% if h.tx_value_basis == 'Texas hospital median' %}<sup><a href="/methodology/#texas-median">m</a></sup>{% endif %}</td><td>{{ h.national_value|fmt(h.unit) }}</td><td class="hide-sm">{{ bar(h.tx_value, None, h.national_value, h.unit) }}</td></tr>{% endfor %}
+</tbody></table></div>
+<p class="note">T marks the {{ site.state_name }} value and N the national value on each chart.</p>
+</section>
+<section><h2>Hospitals by ownership</h2>{{ dist(own_items) }}</section>
+<section><h2>Largest counties</h2><ul class="cols">{% for g in top_counties %}<li><a href="/county/{{ g.slug }}/">{{ g.name|title }}</a> ({{ g.hospitals }})</li>{% endfor %}</ul>
+<p><a href="/counties/">All counties</a> · <a href="/cities/">All cities</a></p></section>
+{% endblock %}

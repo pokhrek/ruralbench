@@ -1,0 +1,41 @@
+{% macro measure_table(rows, show_bar=True) %}
+<div class="tscroll">
+<table class="measures">
+  <thead><tr><th scope="col">Measure</th><th scope="col">This hospital</th><th scope="col">Texas</th><th scope="col">National</th>{% if show_bar %}<th scope="col" class="hide-sm">Chart</th>{% endif %}<th scope="col">CMS comparison</th></tr></thead>
+  <tbody>
+  {% for r in rows %}
+  <tr>
+    <th scope="row"><a href="/measure/{{ r.measure_id|lower }}/">{{ r.plain_name }}</a>
+      <span class="period">{{ r.period_start|d_short }} to {{ r.period_end|d_short }}</span></th>
+    <td>{% if r.value_num is not none %}<strong>{{ r.value_num|fmt(r.unit) }}</strong>{% if r.lower_estimate is not none and r.higher_estimate is not none %}<span class="ci">({{ r.lower_estimate|fmt(r.unit) }} to {{ r.higher_estimate|fmt(r.unit) }})</span>{% endif %}{% elif r.value_text and r.value_text not in ('Not Available','Not Applicable') %}{{ r.value_text }}{% else %}<span class="na">Not available</span>{% if r.footnote_text %}<span class="fn">{{ r.footnote_text }}</span>{% endif %}{% endif %}</td>
+    <td>{{ r.tx_value|fmt(r.unit) }}{% if r.tx_value_basis == 'Texas hospital median' %}<sup><a href="/methodology/#texas-median" title="Texas hospital median">m</a></sup>{% endif %}</td>
+    <td>{{ r.national_value|fmt(r.unit) }}</td>
+    {% if show_bar %}<td class="hide-sm">{{ bar(r.value_num, r.tx_value, r.national_value, r.unit) }}</td>{% endif %}
+    <td>{{ r.compared_to_national if r.compared_to_national and r.compared_to_national not in ('Not Available','Not Applicable') else '' }}</td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endmacro %}
+{% macro hospital_rows(hs) %}
+{% for h in hs %}
+<tr data-county="{{ h.county }}" data-type="{{ h.hospital_type }}" data-rating="{{ h.overall_rating }}" data-cah="{{ 1 if h.critical_access else 0 }}">
+  <td><a href="{{ h.url_path }}">{{ h.name }}</a></td>
+  <td>{{ h.city|title }}</td>
+  <td><a href="/county/{{ h.county_slug }}/">{{ h.county|title }}</a></td>
+  <td>{{ h.hospital_type }}</td>
+  <td data-v="{{ h.overall_rating_num if h.overall_rating_num is not none else -1 }}">{{ h.overall_rating_num|int if h.overall_rating_num is not none else '–' }}</td>
+  <td data-v="{{ h.patient_star if h.patient_star is not none else -1 }}">{{ h.patient_star|int if h.patient_star is not none else '–' }}</td>
+  <td data-v="{{ h.recommend_pct if h.recommend_pct is not none else -1 }}">{{ h.recommend_pct|fmt('percent') if h.recommend_pct is not none else '–' }}</td>
+</tr>
+{% endfor %}
+{% endmacro %}
+{% macro hospital_table(hs, id='hosp') %}
+<div class="tscroll">
+<table class="list sortable" id="{{ id }}">
+<thead><tr><th scope="col"><button type="button" data-sort="0">Hospital</button></th><th scope="col"><button type="button" data-sort="1">City</button></th><th scope="col"><button type="button" data-sort="2">County</button></th><th scope="col"><button type="button" data-sort="3">Type</button></th><th scope="col"><button type="button" data-sort="4" data-num="1">Overall stars</button></th><th scope="col"><button type="button" data-sort="5" data-num="1">Survey stars</button></th><th scope="col"><button type="button" data-sort="6" data-num="1">Would recommend</button></th></tr></thead>
+<tbody>{{ hospital_rows(hs) }}</tbody>
+</table>
+</div>
+{% endmacro %}

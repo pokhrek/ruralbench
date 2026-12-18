@@ -1,0 +1,32 @@
+{% extends "base.html" %}{% from "_macros.html" import measure_table %}
+{% block head %}<script type="application/ld+json">{{ jsonld }}</script>{% endblock %}
+{% block main %}
+<nav class="crumbs" aria-label="Breadcrumb"><a href="/">{{ site.state_name }}</a> › <a href="/county/{{ h.county_slug }}/">{{ h.county|title }} County</a> › {{ h.name|title }}</nav>
+<h1>{{ h.name|title }}</h1>
+<p class="addr">{{ h.address|title }}, {{ h.city|title }}, {{ site.state }} {{ h.zip }} · {{ h.county|title }} County{% if h.phone %} · {{ h.phone }}{% endif %}</p>
+<ul class="facts">
+  <li>{{ h.hospital_type }}</li><li>{{ h.ownership }}</li>
+  <li>Emergency services: {{ h.emergency_services }}</li>
+  {% if h.birthing_friendly == 'Y' %}<li>Meets CMS birthing-friendly criteria</li>{% endif %}
+</ul>
+<p class="stamp-top">Data loaded {{ stamp.loaded }} · CMS release {{ stamp.release }}</p>
+<h2 class="vh">At a glance</h2>
+<section class="tiles">
+  <div class="tile"><span class="k">{{ stars(h.overall_rating_num) }}</span><span class="l">Overall star rating{% if h.overall_rating_num is none and fn_overall %}<span class="fn">{{ fn_overall }}</span>{% endif %}</span></div>
+  {% for t in tiles %}
+  <div class="tile"><span class="k">{% if t.unit == 'stars' %}{{ stars(t.value_num) }}{% else %}{{ t.value_num|fmt(t.unit) }}{% endif %}</span><span class="l">{{ t.plain_name }}</span>
+  <span class="cmp">Texas {{ t.tx_value|fmt(t.unit) }} · National {{ t.national_value|fmt(t.unit) }}</span></div>
+  {% endfor %}
+</section>
+{% for key, label, rows in sections %}
+<section id="{{ key }}">
+<h2>{{ label }}</h2>
+{% if key == 'spending' %}<p class="note">A ratio of 1.00 equals the national level of Medicare spending per patient for an episode of care around a hospital stay.</p>{% endif %}
+{% if rows %}{{ measure_table(rows) }}{% else %}<p class="na">CMS published no {{ label|lower }} measures for this hospital.</p>{% endif %}
+</section>
+{% endfor %}
+<section id="notes"><h2>Notes</h2>
+<p>Each measure shows its collection period. "Not available" means CMS did not publish a value; this site never estimates one. Figures marked <sup>m</sup> are the median of {{ site.state_name }} hospitals because CMS publishes no {{ site.state_name }} figure for that measure (<a href="/methodology/#texas-median">methodology</a>). T and N on each chart mark the {{ site.state_name }} and national values.</p>
+<p>Source: CMS Provider Data Catalog, hospital datasets: {% for s in sources %}<a href="https://data.cms.gov/provider-data/dataset/{{ s }}">{{ s }}</a>{% if not loop.last %}, {% endif %}{% endfor %}. Compare this hospital on <a href="/compare/?ids={{ h.facility_id }}">the compare page</a>. CMS facility ID {{ h.facility_id }}.</p>
+</section>
+{% endblock %}

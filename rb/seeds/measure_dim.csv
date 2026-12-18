@@ -1,0 +1,80 @@
+measure_id,plain_name,domain,unit,higher_is_better,display_order,show_on_page,headline
+H_STAR_RATING,Patient survey summary star rating,experience,stars,1,10,1,1
+H_RECMND_DY,Patients who would definitely recommend the hospital,experience,percent,1,11,1,1
+H_HSP_RATING_9_10,Patients who rated the hospital 9 or 10 out of 10,experience,percent,1,12,1,0
+H_COMP_1_A_P,Nurses always communicated well,experience,percent,1,13,1,0
+H_COMP_2_A_P,Doctors always communicated well,experience,percent,1,14,1,0
+H_COMP_3_A_P,Patients always received help as soon as they wanted,experience,percent,1,15,1,0
+H_COMP_5_A_P,Staff always explained medicines before giving them,experience,percent,1,16,1,0
+H_COMP_6_Y_P,Patients were given information about recovery at home,experience,percent,1,17,1,0
+H_CLEAN_HSP_A_P,Room and bathroom were always clean,experience,percent,1,18,1,0
+H_QUIET_HSP_A_P,Area around the room was always quiet at night,experience,percent,1,19,1,0
+H_REST_QUIET_HSP_A_P,Area around the room was always quiet at night,experience,percent,1,19,1,0
+H_COMP_8_A_P,Care was always coordinated well,experience,percent,1,20,1,0
+H_COMP_9_A_P,Patients were always given help with emotional needs,experience,percent,1,21,1,0
+H_COMP_1_STAR_RATING,Nurse communication star rating,experience,stars,1,30,1,0
+H_COMP_2_STAR_RATING,Doctor communication star rating,experience,stars,1,31,1,0
+H_COMP_3_STAR_RATING,Responsiveness of staff star rating,experience,stars,1,32,1,0
+H_COMP_5_STAR_RATING,Communication about medicines star rating,experience,stars,1,33,1,0
+H_COMP_6_STAR_RATING,Discharge information star rating,experience,stars,1,34,1,0
+H_CLEAN_STAR_RATING,Cleanliness star rating,experience,stars,1,35,1,0
+H_HSP_RATING_STAR_RATING,Overall hospital rating star rating,experience,stars,1,36,1,0
+H_RECMND_STAR_RATING,Willingness to recommend star rating,experience,stars,1,37,1,0
+Hybrid_HWR,Hospital-wide unplanned readmission within 30 days,readmissions,percent,0,100,1,1
+READM_30_AMI,Readmission after heart attack,readmissions,percent,0,101,1,0
+READM_30_HF,Readmission after heart failure,readmissions,percent,0,102,1,0
+READM_30_PN,Readmission after pneumonia,readmissions,percent,0,103,1,0
+READM_30_COPD,Readmission after COPD,readmissions,percent,0,104,1,0
+READM_30_CABG,Readmission after heart bypass surgery,readmissions,percent,0,105,1,0
+READM_30_HIP_KNEE,Readmission after hip or knee replacement,readmissions,percent,0,106,1,0
+EDAC_30_AMI,Days back in hospital after heart attack (per 100 discharges),readmissions,days,0,110,1,0
+EDAC_30_HF,Days back in hospital after heart failure (per 100 discharges),readmissions,days,0,111,1,0
+EDAC_30_PN,Days back in hospital after pneumonia (per 100 discharges),readmissions,days,0,112,1,0
+OP_32,Unplanned visits within 7 days of an outpatient colonoscopy (per 1000),readmissions,rate,0,120,1,0
+OP_35_ADM,Hospital admissions within 30 days of outpatient chemotherapy (per 100),readmissions,rate,0,121,1,0
+OP_35_ED,Emergency visits within 30 days of outpatient chemotherapy (per 100),readmissions,rate,0,122,1,0
+OP_36,Hospital visits within 7 days of outpatient surgery (ratio),readmissions,ratio,0,123,1,0
+Hybrid_HWM,Hospital-wide death rate within 30 days,deaths,percent,0,200,1,1
+MORT_30_AMI,Death rate for heart attack patients,deaths,percent,0,201,1,0
+MORT_30_HF,Death rate for heart failure patients,deaths,percent,0,202,1,0
+MORT_30_PN,Death rate for pneumonia patients,deaths,percent,0,203,1,0
+MORT_30_COPD,Death rate for COPD patients,deaths,percent,0,204,1,0
+MORT_30_STK,Death rate for stroke patients,deaths,percent,0,205,1,0
+MORT_30_CABG,Death rate for heart bypass surgery patients,deaths,percent,0,206,1,0
+COMP_HIP_KNEE,Complications after hip or knee replacement,deaths,percent,0,210,1,0
+PSI_90,Serious complications (patient safety composite),deaths,ratio,0,211,1,0
+PSI_03,Pressure ulcers (per 1000 discharges),deaths,rate,0,212,1,0
+PSI_04,Deaths among surgical patients with serious treatable complications (per 1000),deaths,rate,0,213,1,0
+PSI_06,Collapsed lung caused by a medical procedure (per 1000),deaths,rate,0,214,1,0
+PSI_08,Hip fracture after a fall in the hospital (per 1000),deaths,rate,0,215,1,0
+PSI_09,Serious bleeding after surgery (per 1000),deaths,rate,0,216,1,0
+PSI_10,Kidney injury needing dialysis after surgery (per 1000),deaths,rate,0,217,1,0
+PSI_11,Breathing failure after surgery (per 1000),deaths,rate,0,218,1,0
+PSI_12,Blood clots after surgery (per 1000),deaths,rate,0,219,1,0
+PSI_13,Blood infection after surgery (per 1000),deaths,rate,0,220,1,0
+PSI_14,Surgical wound splitting open after abdominal surgery (per 1000),deaths,rate,0,221,1,0
+PSI_15,Accidental cuts and tears during abdominal procedures (per 1000),deaths,rate,0,222,1,0
+HAI_1_SIR,Central line bloodstream infections (standardized infection ratio),infections,ratio,0,300,1,0
+HAI_2_SIR,Catheter-associated urinary tract infections (standardized infection ratio),infections,ratio,0,301,1,0
+HAI_3_SIR,Surgical site infections after colon surgery (standardized infection ratio),infections,ratio,0,302,1,0
+HAI_4_SIR,Surgical site infections after abdominal hysterectomy (standardized infection ratio),infections,ratio,0,303,1,0
+HAI_5_SIR,MRSA bloodstream infections (standardized infection ratio),infections,ratio,0,304,1,0
+HAI_6_SIR,C. difficile intestinal infections (standardized infection ratio),infections,ratio,0,305,1,0
+OP_18b,Median time in the emergency department before leaving (minutes),timely,minutes,0,400,1,0
+OP_18c,Median time in the emergency department for psychiatric patients (minutes),timely,minutes,0,401,1,0
+OP_22,Patients who left the emergency department before being seen,timely,percent,0,402,1,0
+OP_23,Stroke patients who got a brain scan within 45 minutes of arrival,timely,percent,1,403,1,0
+SEP_1,Sepsis patients who got appropriate care,timely,percent,1,404,1,0
+SEV_SEP_3HR,Severe sepsis care within 3 hours,timely,percent,1,405,1,0
+SEP_SH_3HR,Septic shock care within 3 hours,timely,percent,1,406,1,0
+OP_29,Appropriate follow-up interval after a normal colonoscopy,timely,percent,1,407,1,0
+OP_31,Improvement in visual function after cataract surgery,timely,percent,1,408,1,0
+IMM_3,Healthcare workers given flu vaccine,timely,percent,1,409,1,0
+VTE_1,Patients given treatment to prevent blood clots,timely,percent,1,410,1,0
+VTE_2,Intensive care patients given treatment to prevent blood clots,timely,percent,1,411,1,0
+STK_02,Stroke patients discharged on blood clot prevention medicine,timely,percent,1,412,1,0
+STK_03,Stroke patients with atrial fibrillation discharged on anticoagulants,timely,percent,1,413,1,0
+STK_05,Stroke patients given clot prevention medicine by end of day 2,timely,percent,1,414,1,0
+SAFE_USE_OF_OPIOIDS,Patients prescribed opioids and benzodiazepines together,timely,percent,0,415,1,0
+EDV,Emergency department volume,timely,category,,416,1,0
+MSPB-1,Medicare spending per patient (ratio to national),spending,ratio,,500,1,1

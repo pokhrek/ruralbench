@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ title }}</title>
+<meta name="description" content="{{ description }}">
+<link rel="canonical" href="{{ site.url }}{{ path }}">
+<link rel="stylesheet" href="/static/site.css?v={{ asset_v }}">
+{% if noindex %}<meta name="robots" content="noindex">{% endif %}
+{% block head %}{% endblock %}
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="/">{{ site.name }}</a>
+    <nav aria-label="Main">
+      <a href="/hospitals/">Hospitals</a>
+      <a href="/rural/">Rural</a>
+      <a href="/measures/">Measures</a>
+      <a href="/compare/">Compare</a>
+      <a href="/methodology/">Methodology</a>
+    </nav>
+  </div>
+</header>
+<main id="main" class="wrap">
+{% block main %}{% endblock %}
+</main>
+<footer class="foot">
+  <div class="wrap">
+    <p class="stamp">Data loaded {{ stamp.loaded }} · CMS release {{ stamp.release }}</p>
+    <p>{{ site.name }} is an independent publication. It is not affiliated with or endorsed by CMS, Medicare or any hospital. Source: Centers for Medicare &amp; Medicaid Services, Provider Data Catalog. This site is information, not medical advice.</p>
+    <p><a href="/about/">About</a> · <a href="/sources/">Sources</a> · <a href="/methodology/">Methodology</a> · <a href="/disclaimer/">Disclaimer</a> · <a href="/corrections/">Report a correction</a></p>
+  </div>
+</footer>
+{% block scripts %}{% endblock %}
+</body>
+</html>

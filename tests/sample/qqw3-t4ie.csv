@@ -1,0 +1,21 @@
+Measure ID,Measure Name,National Rate,Number of Hospitals Worse,Number of Hospitals Same,Number of Hospitals Better,Number of Hospitals Too Few,Footnote,Start Date,End Date
+COMP_HIP_KNEE,Rate of complications for hip/knee replacement patients,4.1,Not Available,Not Available,Not Available,Not Available,,04/01/2023,03/31/2025
+Hybrid_HWM,Hybrid Hospital-Wide All-Cause Risk Standardized Mortality Rate,3.9,Not Available,Not Available,Not Available,Not Available,,07/01/2024,06/30/2025
+ISCMR,Inpatient Surgical Complications Mortality Rate,50.15,272,1972,156,511,,07/01/2023,06/30/2025
+MORT_30_AMI,Death rate for heart attack patients,11.9,Not Available,Not Available,Not Available,Not Available,,07/01/2022,06/30/2025
+MORT_30_CABG,Death rate for CABG surgery patients,2.4,Not Available,Not Available,Not Available,Not Available,,07/01/2022,06/30/2025
+MORT_30_COPD,Death rate for COPD patients,8.6,Not Available,Not Available,Not Available,Not Available,,07/01/2022,06/30/2025
+MORT_30_HF,Death rate for heart failure patients,11.1,Not Available,Not Available,Not Available,Not Available,,07/01/2022,06/30/2025
+MORT_30_PN,Death rate for pneumonia patients,15.2,Not Available,Not Available,Not Available,Not Available,,07/01/2022,06/30/2025
+MORT_30_STK,Death rate for stroke patients,11.9,Not Available,Not Available,Not Available,Not Available,,07/01/2023,06/30/2025
+PSI_03,Pressure ulcer rate,0.55,172,2848,39,55,,07/01/2023,06/30/2025
+PSI_06,Iatrogenic pneumothorax rate,0.18,13,3081,0,27,,07/01/2023,06/30/2025
+PSI_08,In-hospital fall-associated fracture rate,0.24,4,3091,1,25,,07/01/2023,06/30/2025
+PSI_09,Postoperative hemorrhage or hematoma rate,2.25,21,2759,3,167,,07/01/2023,06/30/2025
+PSI_10,Postoperative acute kidney injury requiring dialysis rate,1.56,14,2396,4,402,,07/01/2023,06/30/2025
+PSI_11,Postoperative respiratory failure rate,8.15,80,2301,36,407,,07/01/2023,06/30/2025
+PSI_12,Perioperative pulmonary embolism or deep vein thrombosis rate,3.31,62,2742,13,136,,07/01/2023,06/30/2025
+PSI_13,Postoperative sepsis rate,4.89,48,2304,18,419,,07/01/2023,06/30/2025
+PSI_14,Postoperative wound dehiscence rate,1.70,3,2436,0,419,,07/01/2023,06/30/2025
+PSI_15,Abdominopelvic accidental puncture or laceration rate,1.04,22,2744,1,188,,07/01/2023,06/30/2025
+PSI_90,CMS Medicare PSI 90: Patient safety and adverse events composite,1.00,154,2691,61,Not Available,,07/01/2023,06/30/2025

@@ -1,0 +1,8 @@
+{% extends "base.html" %}{% from "_macros.html" import hospital_table %}
+{% block main %}
+<h1>Rural and critical access hospitals in {{ site.state_name }}</h1>
+<p>{{ cah|length }} critical access hospitals and {{ reh|length }} rural emergency hospitals. Critical access hospitals are small rural hospitals with 25 or fewer inpatient beds; rural emergency hospitals provide emergency and outpatient care without inpatient stays. Many have too few cases for CMS to publish some measures.</p>
+<h2>Critical access hospitals</h2>{{ hospital_table(cah, 'cah') }}
+<h2>Rural emergency hospitals</h2>{{ hospital_table(reh, 'reh') }}
+{% endblock %}
+{% block scripts %}<script src="/static/site.js?v={{ asset_v }}" defer></script>{% endblock %}

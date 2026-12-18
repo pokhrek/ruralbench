@@ -1,0 +1,87 @@
+State,Condition,Measure ID,Measure Name,Score,Footnote,Start Date,End Date
+AL,Hospital Measure,AFH_S0_S_RATE,Hospitals Scoring 0 out of 5 points - Age Friendly,0,,01/01/2025,12/31/2025
+AL,Hospital Measure,AFH_S1_S_RATE,Hospitals Scoring 1 out of 5 points - Age Friendly,5,,01/01/2025,12/31/2025
+AL,Hospital Measure,AFH_S2_S_RATE,Hospitals Scoring 2 out of 5 points - Age Friendly,13,,01/01/2025,12/31/2025
+AL,Hospital Measure,AFH_S3_S_RATE,Hospitals Scoring 3 out of 5 points - Age Friendly,15,,01/01/2025,12/31/2025
+AL,Hospital Measure,AFH_S4_S_RATE,Hospitals Scoring 4 out of 5 points - Age Friendly,23,,01/01/2025,12/31/2025
+AL,Hospital Measure,AFH_S5_S_RATE,Hospitals Scoring 5 out of 5 points - Age Friendly,44,,01/01/2025,12/31/2025
+AL,Healthcare Personnel Vaccination,IMM_3,Healthcare workers given influenza vaccination Higher percentages are better,70,,10/01/2025,03/31/2026
+AL,Emergency Department,OP_18a,"Average (median) time all patients spent in the emergency department before leaving from the visit, including psychiatric/mental health patients and patients who were transferred to another facility. A lower number of minutes is better",157,,01/01/2025,12/31/2025
+AL,Emergency Department,OP_18a_HIGH_MIN,"Average (median) time all patients spent in the emergency department before leaving from the visit, including psychiatric/mental health patients and patients who were transferred to another facility. A lower number of minutes is better (High)",167,,01/01/2025,12/31/2025
+AL,Emergency Department,OP_18a_LOW_MIN,"Average (median) time all patients spent in the emergency department before leaving from the visit, including psychiatric/mental health patients and patients who were transferred to another facility. A lower number of minutes is better (Low)",136,,01/01/2025,12/31/2025
+AL,Emergency Department,OP_18a_MEDIUM_MIN,"Average (median) time all patients spent in the emergency department before leaving from the visit, including psychiatric/mental health patients and patients who were transferred to another facility. A lower number of minutes is better (Moderate)",170,,01/01/2025,12/31/2025
+AL,Emergency Department,OP_18a_VERY_HIGH_MIN,"Average (median) time all patients spent in the emergency department before leaving from the visit, including psychiatric/mental health patients and patients who were transferred to another facility. A lower number of minutes is better (Very High)",199,,01/01/2025,12/31/2025
+AL,Emergency Department,OP_18b,"Average (median) time patients spent in the emergency department before leaving from the visit, excluding patients transferred to another facility or psychiatric care/mental health patients. A lower number of minutes is better",151,"25, 26",01/01/2025,12/31/2025
+AL,Emergency Department,OP_18b_HIGH_MIN,"Average (median) time patients spent in the emergency department before leaving from the visit, excluding patients transferred to another facility or psychiatric care/mental health patients. A lower number of minutes is better (High)",165,"25, 26",01/01/2025,12/31/2025
+AL,Emergency Department,OP_18b_LOW_MIN,"Average (median) time patients spent in the emergency department before leaving from the visit, excluding patients transferred to another facility or psychiatric care/mental health patients. A lower number of minutes is better (Low)",127,"25, 26",01/01/2025,12/31/2025
+AL,Emergency Department,OP_18b_MEDIUM_MIN,"Average (median) time patients spent in the emergency department before leaving from the visit, excluding patients transferred to another facility or psychiatric care/mental health patients. A lower number of minutes is better (Moderate)",166,"25, 26",01/01/2025,12/31/2025
+AL,Emergency Department,OP_18b_VERY_HIGH_MIN,"Average (median) time patients spent in the emergency department before leaving from the visit, excluding patients transferred to another facility or psychiatric care/mental health patients. A lower number of minutes is better (Very High)",192,"25, 26",01/01/2025,12/31/2025
+AL,Emergency Department,OP_18c,Average (median) time psychiatric/mental health patients spent in the emergency department before leaving from the visit. A lower number of minutes is better,213,25,01/01/2025,12/31/2025
+AL,Emergency Department,OP_18c_HIGH_MIN,Average (median) time psychiatric/mental health patients spent in the emergency department before leaving from the visit. A lower number of minutes is better (High),243,25,01/01/2025,12/31/2025
+AL,Emergency Department,OP_18c_LOW_MIN,Average (median) time psychiatric/mental health patients spent in the emergency department before leaving from the visit. A lower number of minutes is better (Low),184,25,01/01/2025,12/31/2025
+AL,Emergency Department,OP_18c_MEDIUM_MIN,Average (median) time psychiatric/mental health patients spent in the emergency department before leaving from the visit. A lower number of minutes is better (Moderate),230,25,01/01/2025,12/31/2025
+AL,Emergency Department,OP_18c_VERY_HIGH_MIN,Average (median) time psychiatric/mental health patients spent in the emergency department before leaving from the visit. A lower number of minutes is better (Very High),354,25,01/01/2025,12/31/2025
+AL,Emergency Department,OP_18d,Average (median) time patients spent in the emergency department before being transferred to another facility. A lower number of minutes is better,298,,01/01/2025,12/31/2025
+AL,Emergency Department,OP_18d_HIGH_MIN,Average (median) time patients spent in the emergency department before being transferred to another facility. A lower number of minutes is better (High),236,,01/01/2025,12/31/2025
+AL,Emergency Department,OP_18d_LOW_MIN,Average (median) time patients spent in the emergency department before being transferred to another facility. A lower number of minutes is better (Low),282,,01/01/2025,12/31/2025
+AL,Emergency Department,OP_18d_MEDIUM_MIN,Average (median) time patients spent in the emergency department before being transferred to another facility. A lower number of minutes is better (Moderate),328,,01/01/2025,12/31/2025
+AL,Emergency Department,OP_18d_VERY_HIGH_MIN,Average (median) time patients spent in the emergency department before being transferred to another facility. A lower number of minutes is better (Very High),467,,01/01/2025,12/31/2025
+AL,Emergency Department,OP_22,Percentage of patients who left the emergency department before being seen Lower percentages are better,2,"25, 26",01/01/2024,12/31/2024
+AL,Emergency Department,OP_23,Percentage of patients who came to the emergency department with stroke symptoms who received brain scan results within 45 minutes of arrival Higher percentages are better,64,25,01/01/2025,12/31/2025
+AL,Colonoscopy care,OP_29,Percentage of patients receiving appropriate recommendation for follow-up screening colonoscopy Higher percentages are better,92,"25, 26",01/01/2024,12/31/2024
+AL,Cataract surgery outcome,OP_31,Percentage of patients who had cataract surgery and had improvement in visual function within 90 days following the surgery Higher percentages are better,100,,01/01/2024,12/31/2024
+AL,Structural Measure,PSSM_S0_S_RATE,Hospitals Scoring 0 out of 5 points - Patient Safety Structural Measure,5,,01/01/2025,12/31/2025
+AL,Structural Measure,PSSM_S1_S_RATE,Hospitals Scoring 1 out of 5 points - Patient Safety Structural Measure,5,,01/01/2025,12/31/2025
+AL,Structural Measure,PSSM_S2_S_RATE,Hospitals Scoring 2 out of 5 points - Patient Safety Structural Measure,30,,01/01/2025,12/31/2025
+AL,Structural Measure,PSSM_S3_S_RATE,Hospitals Scoring 3 out of 5 points - Patient Safety Structural Measure,11,,01/01/2025,12/31/2025
+AL,Structural Measure,PSSM_S4_S_RATE,Hospitals Scoring 4 out of 5 points - Patient Safety Structural Measure,15,,01/01/2025,12/31/2025
+AL,Structural Measure,PSSM_S5_S_RATE,Hospitals Scoring 5 out of 5 points - Patient Safety Structural Measure,33,,01/01/2025,12/31/2025
+AL,Electronic Clinical Quality Measure,SAFE_USE_OF_OPIOIDS,Safe Use of Opioids - Concurrent Prescribing,16,,01/01/2025,12/31/2025
+AL,Sepsis Care,SEP_1,Percentage of patients who received appropriate care for severe sepsis and septic shock. Higher percentages are better,65,"25, 26",01/01/2025,12/31/2025
+AL,Sepsis Care,SEP_SH_3HR,Septic Shock 3-Hour Bundle,73,"25, 26",01/01/2025,12/31/2025
+AL,Sepsis Care,SEP_SH_6HR,Septic Shock 6-Hour Bundle,89,"25, 26",01/01/2025,12/31/2025
+AL,Sepsis Care,SEV_SEP_3HR,Severe Sepsis 3-Hour Bundle,81,"25, 26",01/01/2025,12/31/2025
+AL,Sepsis Care,SEV_SEP_6HR,Severe Sepsis 6-Hour Bundle,93,"25, 26",01/01/2025,12/31/2025
+TX,Hospital Measure,AFH_S0_S_RATE,Hospitals Scoring 0 out of 5 points - Age Friendly,2,,01/01/2025,12/31/2025
+TX,Hospital Measure,AFH_S1_S_RATE,Hospitals Scoring 1 out of 5 points - Age Friendly,3,,01/01/2025,12/31/2025
+TX,Hospital Measure,AFH_S2_S_RATE,Hospitals Scoring 2 out of 5 points - Age Friendly,11,,01/01/2025,12/31/2025
+TX,Hospital Measure,AFH_S3_S_RATE,Hospitals Scoring 3 out of 5 points - Age Friendly,20,,01/01/2025,12/31/2025
+TX,Hospital Measure,AFH_S4_S_RATE,Hospitals Scoring 4 out of 5 points - Age Friendly,20,,01/01/2025,12/31/2025
+TX,Hospital Measure,AFH_S5_S_RATE,Hospitals Scoring 5 out of 5 points - Age Friendly,44,,01/01/2025,12/31/2025
+TX,Healthcare Personnel Vaccination,IMM_3,Healthcare workers given influenza vaccination Higher percentages are better,76,,10/01/2025,03/31/2026
+TX,Emergency Department,OP_18a,"Average (median) time all patients spent in the emergency department before leaving from the visit, including psychiatric/mental health patients and patients who were transferred to another facility. A lower number of minutes is better",150,,01/01/2025,12/31/2025
+TX,Emergency Department,OP_18a_HIGH_MIN,"Average (median) time all patients spent in the emergency department before leaving from the visit, including psychiatric/mental health patients and patients who were transferred to another facility. A lower number of minutes is better (High)",176,,01/01/2025,12/31/2025
+TX,Emergency Department,OP_18a_LOW_MIN,"Average (median) time all patients spent in the emergency department before leaving from the visit, including psychiatric/mental health patients and patients who were transferred to another facility. A lower number of minutes is better (Low)",126,,01/01/2025,12/31/2025
+TX,Emergency Department,OP_18a_MEDIUM_MIN,"Average (median) time all patients spent in the emergency department before leaving from the visit, including psychiatric/mental health patients and patients who were transferred to another facility. A lower number of minutes is better (Moderate)",165,,01/01/2025,12/31/2025
+TX,Emergency Department,OP_18a_VERY_HIGH_MIN,"Average (median) time all patients spent in the emergency department before leaving from the visit, including psychiatric/mental health patients and patients who were transferred to another facility. A lower number of minutes is better (Very High)",170,,01/01/2025,12/31/2025
+TX,Emergency Department,OP_18b,"Average (median) time patients spent in the emergency department before leaving from the visit, excluding patients transferred to another facility or psychiatric care/mental health patients. A lower number of minutes is better",145,"25, 26",01/01/2025,12/31/2025
+TX,Emergency Department,OP_18b_HIGH_MIN,"Average (median) time patients spent in the emergency department before leaving from the visit, excluding patients transferred to another facility or psychiatric care/mental health patients. A lower number of minutes is better (High)",172,"25, 26",01/01/2025,12/31/2025
+TX,Emergency Department,OP_18b_LOW_MIN,"Average (median) time patients spent in the emergency department before leaving from the visit, excluding patients transferred to another facility or psychiatric care/mental health patients. A lower number of minutes is better (Low)",119,"25, 26",01/01/2025,12/31/2025
+TX,Emergency Department,OP_18b_MEDIUM_MIN,"Average (median) time patients spent in the emergency department before leaving from the visit, excluding patients transferred to another facility or psychiatric care/mental health patients. A lower number of minutes is better (Moderate)",160,"25, 26",01/01/2025,12/31/2025
+TX,Emergency Department,OP_18b_VERY_HIGH_MIN,"Average (median) time patients spent in the emergency department before leaving from the visit, excluding patients transferred to another facility or psychiatric care/mental health patients. A lower number of minutes is better (Very High)",167,"25, 26",01/01/2025,12/31/2025
+TX,Emergency Department,OP_18c,Average (median) time psychiatric/mental health patients spent in the emergency department before leaving from the visit. A lower number of minutes is better,228,25,01/01/2025,12/31/2025
+TX,Emergency Department,OP_18c_HIGH_MIN,Average (median) time psychiatric/mental health patients spent in the emergency department before leaving from the visit. A lower number of minutes is better (High),276,25,01/01/2025,12/31/2025
+TX,Emergency Department,OP_18c_LOW_MIN,Average (median) time psychiatric/mental health patients spent in the emergency department before leaving from the visit. A lower number of minutes is better (Low),182,25,01/01/2025,12/31/2025
+TX,Emergency Department,OP_18c_MEDIUM_MIN,Average (median) time psychiatric/mental health patients spent in the emergency department before leaving from the visit. A lower number of minutes is better (Moderate),255,25,01/01/2025,12/31/2025
+TX,Emergency Department,OP_18c_VERY_HIGH_MIN,Average (median) time psychiatric/mental health patients spent in the emergency department before leaving from the visit. A lower number of minutes is better (Very High),268,25,01/01/2025,12/31/2025
+TX,Emergency Department,OP_18d,Average (median) time patients spent in the emergency department before being transferred to another facility. A lower number of minutes is better,258,,01/01/2025,12/31/2025
+TX,Emergency Department,OP_18d_HIGH_MIN,Average (median) time patients spent in the emergency department before being transferred to another facility. A lower number of minutes is better (High),316,,01/01/2025,12/31/2025
+TX,Emergency Department,OP_18d_LOW_MIN,Average (median) time patients spent in the emergency department before being transferred to another facility. A lower number of minutes is better (Low),234,,01/01/2025,12/31/2025
+TX,Emergency Department,OP_18d_MEDIUM_MIN,Average (median) time patients spent in the emergency department before being transferred to another facility. A lower number of minutes is better (Moderate),311,,01/01/2025,12/31/2025
+TX,Emergency Department,OP_18d_VERY_HIGH_MIN,Average (median) time patients spent in the emergency department before being transferred to another facility. A lower number of minutes is better (Very High),303,,01/01/2025,12/31/2025
+TX,Emergency Department,OP_22,Percentage of patients who left the emergency department before being seen Lower percentages are better,1,"25, 26",01/01/2024,12/31/2024
+TX,Emergency Department,OP_23,Percentage of patients who came to the emergency department with stroke symptoms who received brain scan results within 45 minutes of arrival Higher percentages are better,67,25,01/01/2025,12/31/2025
+TX,Colonoscopy care,OP_29,Percentage of patients receiving appropriate recommendation for follow-up screening colonoscopy Higher percentages are better,92,"25, 26",01/01/2024,12/31/2024
+TX,Cataract surgery outcome,OP_31,Percentage of patients who had cataract surgery and had improvement in visual function within 90 days following the surgery Higher percentages are better,100,,01/01/2024,12/31/2024
+TX,Structural Measure,PSSM_S0_S_RATE,Hospitals Scoring 0 out of 5 points - Patient Safety Structural Measure,3,,01/01/2025,12/31/2025
+TX,Structural Measure,PSSM_S1_S_RATE,Hospitals Scoring 1 out of 5 points - Patient Safety Structural Measure,11,,01/01/2025,12/31/2025
+TX,Structural Measure,PSSM_S2_S_RATE,Hospitals Scoring 2 out of 5 points - Patient Safety Structural Measure,15,,01/01/2025,12/31/2025
+TX,Structural Measure,PSSM_S3_S_RATE,Hospitals Scoring 3 out of 5 points - Patient Safety Structural Measure,13,,01/01/2025,12/31/2025
+TX,Structural Measure,PSSM_S4_S_RATE,Hospitals Scoring 4 out of 5 points - Patient Safety Structural Measure,25,,01/01/2025,12/31/2025
+TX,Structural Measure,PSSM_S5_S_RATE,Hospitals Scoring 5 out of 5 points - Patient Safety Structural Measure,34,,01/01/2025,12/31/2025
+TX,Electronic Clinical Quality Measure,SAFE_USE_OF_OPIOIDS,Safe Use of Opioids - Concurrent Prescribing,16,,01/01/2025,12/31/2025
+TX,Sepsis Care,SEP_1,Percentage of patients who received appropriate care for severe sepsis and septic shock. Higher percentages are better,69,"25, 26",01/01/2025,12/31/2025
+TX,Sepsis Care,SEP_SH_3HR,Septic Shock 3-Hour Bundle,76,"25, 26",01/01/2025,12/31/2025
+TX,Sepsis Care,SEP_SH_6HR,Septic Shock 6-Hour Bundle,90,"25, 26",01/01/2025,12/31/2025
+TX,Sepsis Care,SEV_SEP_3HR,Severe Sepsis 3-Hour Bundle,83,"25, 26",01/01/2025,12/31/2025
+TX,Sepsis Care,SEV_SEP_6HR,Severe Sepsis 6-Hour Bundle,93,"25, 26",01/01/2025,12/31/2025

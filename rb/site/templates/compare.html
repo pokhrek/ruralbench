@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block main %}
+<h1>Compare hospitals</h1>
+<p>Choose up to four hospitals to see their measures side by side.</p>
+<div id="compare-app" data-index="/data/hospitals.json">
+<noscript><p>The compare page needs JavaScript. Every hospital's figures are also on its own page; see the <a href="/hospitals/">hospital directory</a>.</p></noscript>
+<form id="cmp-form" hidden><label for="cmp-q">Add a hospital</label> <input id="cmp-q" list="cmp-list" autocomplete="off"><datalist id="cmp-list"></datalist> <button type="submit">Add</button></form>
+<div id="cmp-chips"></div>
+<div id="cmp-table" class="tscroll"></div>
+</div>
+{% endblock %}
+{% block scripts %}<script src="/static/compare.js?v={{ asset_v }}" defer></script>{% endblock %}
