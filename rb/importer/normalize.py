@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import csv
 import io
+import re
 from typing import Iterable
 
 from rb.common.config import DatasetConfig
@@ -13,6 +14,7 @@ from rb.common.parse import parse_date, parse_number, slugify
 
 # CMS spells the same measure differently in different files.
 MEASURE_ALIASES = {"MSPB_1": "MSPB-1"}
+_STATE_SUFFIX = re.compile(r"^(PC_\w+?)_[SN]_RATE$")
 
 KEYS = {
     "hospital": ("facility_id",),
@@ -21,11 +23,19 @@ KEYS = {
     "benchmark": ("geo_level", "source_dataset", "measure_id"),
     "measure_dates": ("measure_id",),
     "footnote": ("footnote_code",),
+    "hospital_finance": ("facility_id",),
+    "inpatient_summary": ("facility_id",),
+    "drg_result": ("facility_id", "drg_code"),
 }
 
 
 def mid(v: str) -> str:
     v = (v or "").strip()
+    if v.startswith("OP-"):  # imaging file spells OP-10, benchmark files OP_10
+        v = v.replace("-", "_")
+    m = _STATE_SUFFIX.match(v)  # maternal state/national files: PC_02_S_RATE -> PC_02
+    if m:
+        v = m.group(1)
     return MEASURE_ALIASES.get(v, v)
 
 
@@ -39,14 +49,19 @@ def read_csv(data: bytes | str) -> tuple[list[str], list[dict]]:
 def read_csv_filtered(data: bytes, cfg: DatasetConfig, state: str) -> tuple[list[str], int, list[dict]]:
     """Streams the file and keeps only the state's rows, so a 500,000-row national
     file never sits in memory as dictionaries. Returns (header, rows_in_file, state_rows)."""
-    text = io.TextIOWrapper(io.BytesIO(data), encoding="utf-8-sig", newline="")
+    try:
+        data.decode("utf-8")
+        enc = "utf-8-sig"
+    except UnicodeDecodeError:  # some data.cms.gov files are Latin-1
+        enc = "latin-1"
+    text = io.TextIOWrapper(io.BytesIO(data), encoding=enc, newline="")
     reader = csv.DictReader(text)
     total = 0
     keep = []
     st = state.upper()
     for r in reader:
         total += 1
-        if not cfg.state_filter or (r.get("State") or "").strip().upper() == st:
+        if not cfg.state_filter or (r.get(cfg.state_column) or "").strip().upper() == st:
             keep.append(r)
     return list(reader.fieldnames or []), total, keep
 
@@ -230,10 +245,138 @@ def _footnote(cfg, rows):
                          for r in rows]}
 
 
+def _mr(cfg, fid, measure_id, name, text, *, compared=None, footnote=None, start=None, end=None,
+        denominator=None):
+    return {"facility_id": fid, "source_dataset": cfg.dataset_id, "subject": cfg.subject, "measure_id": measure_id,
+            "measure_name": name, "condition": None, "compared_to_national": compared, "score_text": text,
+            "score_num": parse_number(text), "denominator": denominator, "sample": None, "lower_estimate": None,
+            "higher_estimate": None, "number_of_patients": None, "number_of_patients_returned": None,
+            "footnote": footnote, "start_date": parse_date(start), "end_date": parse_date(end)}
+
+
+def _hrrp(cfg, rows):
+    out = []
+    for r in rows:
+        m = (_g(r, "Measure Name") or "").replace("-", "_")  # READM_30_AMI_HRRP
+        out.append(_mr(cfg, _g(r, "Facility ID"), m, f"Excess readmission ratio ({m})",
+                       _g(r, "Excess Readmission Ratio"), footnote=_g(r, "Footnote"),
+                       start=_g(r, "Start Date"), end=_g(r, "End Date"), denominator=_g(r, "Number of Discharges")))
+    return {"measure_result": out}
+
+
+def _hac(cfg, rows):
+    out = []
+    for r in rows:
+        fid = _g(r, "Facility ID")
+        fy = _g(r, "Fiscal Year")
+        s, e = _g(r, "PSI 90 Start Date"), _g(r, "HAI Measures End Date") or _g(r, "PSI 90 End Date")
+        out.append(_mr(cfg, fid, "HAC_TOTAL", "Total HAC score", _g(r, "Total HAC Score"),
+                       footnote=_g(r, "Total HAC Score Footnote"), start=s, end=e))
+        out.append(_mr(cfg, fid, "HAC_PAYMENT_REDUCTION", f"HAC payment reduction, fiscal year {fy}",
+                       _g(r, "Payment Reduction"), footnote=_g(r, "Payment Reduction Footnote"), start=s, end=e))
+    return {"measure_result": out}
+
+
+def _vbp(cfg, rows):
+    out = []
+    cols = [("VBP_TPS", "Total Performance Score"),
+            ("VBP_CLINICAL", "Weighted Normalized Clinical Outcomes Domain Score"),
+            ("VBP_ENGAGEMENT", "Weighted Person And Community Engagement Domain Score"),
+            ("VBP_SAFETY", "Weighted Safety Domain Score"),
+            ("VBP_EFFICIENCY", "Weighted Efficiency And Cost Reduction Domain Score")]
+    for r in rows:
+        fy = _g(r, "Fiscal Year")
+        for mid_, col in cols:
+            v = _g(r, col)
+            n = parse_number(v)
+            out.append(_mr(cfg, _g(r, "Facility ID"), mid_, f"{col} (FY {fy})",
+                           f"{n:.1f}" if n is not None else v, start=f"10/01/{int(fy)-1}" if fy and fy.isdigit() else None,
+                           end=f"09/30/{fy}" if fy and fy.isdigit() else None))
+    return {"measure_result": out}
+
+
+def _pi(cfg, rows):
+    return {"measure_result": [
+        _mr(cfg, _g(r, "Facility ID"), "PI_MEETS", "Meets criteria for promoting interoperability of EHRs",
+            {"Y": "Yes", "N": "No"}.get(_g(r, "Meets criteria for promoting interoperability of EHRs") or "",
+                                       _g(r, "Meets criteria for promoting interoperability of EHRs")),
+            start=_g(r, "Start Date"), end=_g(r, "End Date")) for r in rows]}
+
+
+def _money(v):
+    return parse_number(v)
+
+
+def _hcris(cfg, rows):
+    """Cost report: one row per hospital; keep the latest fiscal year ending (some file twice)."""
+    best: dict[str, dict] = {}
+    for r in rows:
+        fid = _g(r, "Provider CCN")
+        end = parse_date(_g(r, "Fiscal Year End Date")) or ""
+        if fid and (fid not in best or end > (parse_date(_g(best[fid], "Fiscal Year End Date")) or "")):
+            best[fid] = r
+    fields = {
+        "beds": "Number of Beds", "fte_employees": "FTE - Employees on Payroll",
+        "interns_residents_fte": "Number of Interns and Residents (FTE)", "total_days": "Total Days (V + XVIII + XIX + Unknown)",
+        "medicare_days": "Total Days Title XVIII", "medicaid_days": "Total Days Title XIX",
+        "bed_days_available": "Total Bed Days Available", "total_discharges": "Total Discharges (V + XVIII + XIX + Unknown)",
+        "medicare_discharges": "Total Discharges Title XVIII", "charity_care_cost": "Cost of Charity Care",
+        "bad_debt_expense": "Total Bad Debt Expense", "uncompensated_care_cost": "Cost of Uncompensated Care",
+        "total_salaries": "Total Salaries From Worksheet A", "total_costs": "Total Costs",
+        "inpatient_charges": "Inpatient Total Charges", "outpatient_charges": "Outpatient Total Charges",
+        "total_charges": "Combined Outpatient + Inpatient Total Charges", "cash": "Cash on Hand and in Banks",
+        "current_assets": "Total Current Assets", "total_assets": "Total Assets",
+        "current_liabilities": "Total Current Liabilities", "total_liabilities": "Total Liabilities",
+        "fund_balance": "Total Fund Balances", "depreciation": "Depreciation Cost",
+        "total_patient_revenue": "Total Patient Revenue", "net_patient_revenue": "Net Patient Revenue",
+        "operating_expense": "Less Total Operating Expense", "net_income_patients": "Net Income from Service to Patients",
+        "other_income": "Total Other Income", "net_income": "Net Income", "cost_to_charge_ratio": "Cost To Charge Ratio",
+        "medicaid_net_revenue": "Net Revenue from Medicaid", "dsh_adjustment": "Disproportionate Share Adjustment",
+        "ime_payment": "Total IME Payment", "contract_labor": "Contract Labor: Direct Patient Care",
+    }
+    out = []
+    for fid, r in best.items():
+        row = {"facility_id": fid, "report_name": _g(r, "Hospital Name"),
+               "fiscal_year_begin": parse_date(_g(r, "Fiscal Year Begin Date")),
+               "fiscal_year_end": parse_date(_g(r, "Fiscal Year End Date")),
+               "rural_urban": {"R": "Rural", "U": "Urban"}.get(_g(r, "Rural Versus Urban") or "", None),
+               "type_of_control": _g(r, "Type of Control"), "provider_type": _g(r, "Provider Type"),
+               "report_record": _g(r, "rpt_rec_num")}
+        for k, col in fields.items():
+            row[k] = _money(_g(r, col))
+        out.append(row)
+    return {"hospital_finance": out}
+
+
+def _inp_provider(cfg, rows):
+    out = []
+    for r in rows:
+        dis = parse_number(_g(r, "Tot_Dschrgs"))
+        pay = parse_number(_g(r, "Tot_Mdcr_Pymt_Amt"))
+        out.append({"facility_id": _g(r, "Rndrng_Prvdr_CCN"), "name": _g(r, "Rndrng_Prvdr_Org_Name"),
+                    "ruca_desc": _g(r, "Rndrng_Prvdr_RUCA_Desc"), "beneficiaries": parse_number(_g(r, "Tot_Benes")),
+                    "discharges": dis, "covered_days": parse_number(_g(r, "Tot_Cvrd_Days")),
+                    "total_charges": parse_number(_g(r, "Tot_Submtd_Cvrd_Chrg")),
+                    "total_payment": parse_number(_g(r, "Tot_Pymt_Amt")), "medicare_payment": pay,
+                    "medicare_payment_per_discharge": round(pay / dis, 2) if pay is not None and dis else None,
+                    "avg_beneficiary_age": parse_number(_g(r, "Bene_Avg_Age")),
+                    "avg_risk_score": parse_number(_g(r, "Bene_Avg_Risk_Scre")),
+                    "dual_eligible": parse_number(_g(r, "Bene_Dual_Cnt"))})
+    return {"inpatient_summary": out}
+
+
+def _inp_drg(cfg, rows):
+    return {"drg_result": [{
+        "facility_id": _g(r, "Rndrng_Prvdr_CCN"), "drg_code": _g(r, "DRG_Cd"), "drg_desc": _g(r, "DRG_Desc"),
+        "discharges": parse_number(_g(r, "Tot_Dschrgs")), "avg_charges": parse_number(_g(r, "Avg_Submtd_Cvrd_Chrg")),
+        "avg_total_payment": parse_number(_g(r, "Avg_Tot_Pymt_Amt")),
+        "avg_medicare_payment": parse_number(_g(r, "Avg_Mdcr_Pymt_Amt"))} for r in rows]}
+
+
 def filter_state(cfg: DatasetConfig, rows: Iterable[dict], state: str) -> list[dict]:
     if not cfg.state_filter:
         return list(rows)
-    return [r for r in rows if (r.get("State") or "").strip().upper() == state.upper()]
+    return [r for r in rows if (r.get(cfg.state_column) or "").strip().upper() == state.upper()]
 
 
 def normalize(cfg: DatasetConfig, rows: list[dict], state: str) -> dict[str, list[dict]]:
@@ -252,4 +395,8 @@ def normalize(cfg: DatasetConfig, rows: list[dict], state: str) -> dict[str, lis
         return _measure_dates(cfg, rows)
     if k == "footnote":
         return _footnote(cfg, rows)
+    extra = {"hrrp": _hrrp, "hac": _hac, "vbp": _vbp, "pi": _pi, "hcris": _hcris,
+             "inpatient_provider": _inp_provider, "inpatient_drg": _inp_drg}
+    if k in extra:
+        return extra[k](cfg, rows)
     raise ValueError(f"No normaliser for kind {k!r} ({cfg.dataset_id})")

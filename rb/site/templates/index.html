@@ -23,6 +23,15 @@
 </tbody></table></div>
 <p class="note">T marks the {{ site.state_name }} value and N the national value on each chart.</p>
 </section>
+<section><h2>Finances and Medicare volumes</h2>
+<section class="tiles">
+  <div class="tile"><span class="k">{{ ss.median_operating_margin|fmt('percent') }}</span><span class="l">Median operating margin ({{ ss.finance_hospitals }} cost reports)</span></div>
+  <div class="tile"><span class="k">{{ ss.negative_operating_margin }}</span><span class="l">Hospitals with a negative operating margin</span></div>
+  <div class="tile"><span class="k">{{ ss.uncompensated_care_total|money }}</span><span class="l">Uncompensated care cost, all hospitals</span></div>
+  <div class="tile"><span class="k">{{ ss.medicare_discharges_total|fmt }}</span><span class="l">Medicare inpatient discharges</span></div>
+</section>
+<p><a href="/finance/">Hospital finances</a> · <a href="/drg/">Inpatient services by diagnosis group</a></p>
+</section>
 <section><h2>Hospitals by ownership</h2>{{ dist(own_items) }}</section>
 <section><h2>Largest counties</h2><ul class="cols">{% for g in top_counties %}<li><a href="/county/{{ g.slug }}/">{{ g.name|title }}</a> ({{ g.hospitals }})</li>{% endfor %}</ul>
 <p><a href="/counties/">All counties</a> · <a href="/cities/">All cities</a></p></section>

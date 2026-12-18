@@ -22,6 +22,9 @@ class DatasetConfig:
     required: bool
     enabled: bool
     expected_columns: list[str]
+    source: str = "pdc"  # pdc = Provider Data Catalog; datajson = data.cms.gov catalog (latest year)
+    source_title: str = ""
+    state_column: str = "State"
 
 
 @dataclass
@@ -58,7 +61,9 @@ def load_dataset_config(path: Path | None = None) -> list[DatasetConfig]:
                 dataset_id=r["dataset_id"], title=r["title"], level=r["level"], kind=r["kind"],
                 subject=r["subject"], state_filter=r["state_filter"] == "1",
                 required=r["required"] == "1", enabled=r["enabled"] == "1",
-                expected_columns=[c for c in r["expected_columns"].split("|") if c]))
+                expected_columns=[c for c in r["expected_columns"].split("|") if c],
+                source=r.get("source") or "pdc", source_title=r.get("source_title") or "",
+                state_column=r.get("state_column") or "State"))
     return out
 
 

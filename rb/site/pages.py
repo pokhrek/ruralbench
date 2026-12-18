@@ -15,6 +15,18 @@ PAGES = {
 <p>On each bar, T marks the {state_name} value and N the national value.</p>
 <h3>Plain-English names</h3>
 <p>Measure names are rewritten in plain English; the official CMS name and identifier are on each measure page.</p>
+<h2 id="finance">Finances</h2>
+<p>Financial figures come from each hospital's most recent Medicare cost report in CMS's Hospital Provider Cost Report file. Cost reports are filed by hospitals, are not audited before publication, and cover each hospital's own fiscal year. Where a hospital filed more than one report, the one with the latest fiscal year end is used. The site calculates:</p>
+<ul>
+<li><strong>Operating margin</strong>: net income from service to patients divided by net patient revenue.</li>
+<li><strong>Total margin</strong>: net income divided by net patient revenue plus other income.</li>
+<li><strong>Uncompensated care share</strong>: cost of uncompensated care (charity care and bad debt at cost) divided by total costs.</li>
+<li><strong>Current ratio</strong>: total current assets divided by total current liabilities.</li>
+<li><strong>Bed occupancy</strong>: total inpatient days divided by bed days available.</li>
+</ul>
+<p>Margins beyond plus or minus 200% are treated as incomplete reports and not shown. Peer groups are based on the number of beds in the cost report: 1 to 25, 26 to 99, 100 to 299, and 300 or more.</p>
+<h2>Medicare inpatient services</h2>
+<p>Discharges and payments by diagnosis-related group come from CMS's Medicare Inpatient Hospitals by Provider and Service file (fee-for-service only). CMS suppresses any hospital and group with fewer than 11 discharges; the site never fills in those gaps.</p>
 <h2>Data age</h2>
 <p>CMS refreshes hospital data about every quarter, and each measure covers a collection period that is often one to three years before the release. The collection period is shown beside every measure, and every page shows when the data was loaded and the CMS release date.</p>
 """),

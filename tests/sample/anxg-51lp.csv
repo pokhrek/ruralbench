@@ -1,0 +1,11 @@
+Measure ID,Measure Name,Score,Footnote,Start Date,End Date
+PC_02_N_NINETIETH,Top ten percent - Cesarean Birth,16,,01/01/2025,12/31/2025
+PC_02_N_RATE,Cesarean Birth,26,,01/01/2025,12/31/2025
+PC_07a,Risk Adjusted Severe Obstetric Complications (All),285,,01/01/2025,12/31/2025
+PC_07a_N_BOTTOM,Bottom twenty-five percent performers - Risk Adjusted Severe Obstetric Complications (All),589,,01/01/2025,12/31/2025
+PC_07a_N_MIDDLE,Moderate performers - Risk Adjusted Severe Obstetric Complications (All),1181,,01/01/2025,12/31/2025
+PC_07a_N_TOP,Top twenty-five percent performers - Risk Adjusted Severe Obstetric Complications (All),591,,01/01/2025,12/31/2025
+PC_07b,Risk Adjusted Severe Obstetric Complications (excluding blood-transfusion-only cases),68,,01/01/2025,12/31/2025
+PC_07b_N_BOTTOM,Bottom twenty-five percent performers - Risk Adjusted Severe Obstetric Complications (excluding blood-transfusion-only cases),596,,01/01/2025,12/31/2025
+PC_07b_N_MIDDLE,Moderate performers - Risk Adjusted Severe Obstetric Complications (excluding blood-transfusion-only cases),1173,,01/01/2025,12/31/2025
+PC_07b_N_TOP,Top twenty-five percent performers - Risk Adjusted Severe Obstetric Complications (excluding blood-transfusion-only cases),592,,01/01/2025,12/31/2025

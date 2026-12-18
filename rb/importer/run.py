@@ -160,9 +160,11 @@ class Runner:
             o = DatasetOutcome(cfg, audit)
             outcomes.append(o)
             try:
-                meta = self.source.metadata(cfg.dataset_id)
+                meta = self.source.metadata_for(cfg)
                 audit.update(source_modified=meta.modified, source_released=meta.released,
                              source_url=meta.download_url)
+                if cfg.source == "datajson":
+                    audit["title"] = meta.title  # includes the data year
                 prev = last.get(cfg.dataset_id)
                 if mode in ("refresh", "check") and prev and prev.get("source_modified") == meta.modified:
                     o.skipped = True
@@ -187,7 +189,8 @@ class Runner:
                 missing, added = check_schema(cfg, header)
                 if added or missing:
                     audit["schema_changes"] = json.dumps({"missing": missing, "added": added})
-                key_cols = {"Facility ID", "Measure ID", "HCAHPS Measure ID", "State", "Footnote"}
+                key_cols = {"Facility ID", "Measure ID", "HCAHPS Measure ID", "State", "Footnote", "Provider CCN",
+                            "Rndrng_Prvdr_CCN", "DRG_Cd", cfg.state_column}
                 if [m for m in missing if m in key_cols]:
                     raise ValueError(f"Missing key columns: {missing}")
                 audit["rows_in_file"] = n_rows

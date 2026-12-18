@@ -12,12 +12,12 @@ from jinja2 import Environment, FileSystemLoader, StrictUndefined, select_autoes
 from markupsafe import Markup
 
 from rb.common.config import Settings, load_dataset_config
-from rb.marts.build import DOMAINS, HEADLINE
+from rb.marts.build import DOMAINS, FIN_METRICS, HEADLINE
 from rb.site import charts
 from rb.site.pages import PAGES
 
 HERE = Path(__file__).resolve().parent
-FIXED_PAGES = ["/", "/hospitals/", "/rural/", "/measures/", "/compare/", "/counties/", "/cities/"] + \
+FIXED_PAGES = ["/", "/hospitals/", "/rural/", "/measures/", "/compare/", "/counties/", "/cities/", "/finance/", "/drg/"] + \
     [f"/{k}/" for k in PAGES]
 
 
@@ -57,6 +57,7 @@ def env() -> Environment:
                     undefined=StrictUndefined, trim_blocks=True, lstrip_blocks=True)
     e.filters["fmt"] = charts.fmt
     e.filters["d_short"] = _d_short
+    e.filters["money"] = charts.money
     e.globals.update(bar=charts.compare_bar, dist=charts.distribution, stars=charts.stars)
     return e
 
@@ -83,10 +84,20 @@ def render_site(marts: dict, settings: Settings) -> Site:
     for r in hm:
         by_fac[r["facility_id"]].append(r)
     hs_by_id = {h["facility_id"]: h for h in summary}
-    sources = [c.dataset_id for c in load_dataset_config() if c.enabled and c.level == "hospital"]
+    sources = [c.dataset_id for c in load_dataset_config() if c.enabled and c.level == "hospital" and c.source == "pdc"]
+
+    fin_by = {f["facility_id"]: f for f in marts.get("finance", [])}
+    fin_medians = marts.get("fin_medians", {"Texas": {}})
+    inp_by = {r["facility_id"]: r for r in marts.get("inpatient", [])}
+    drg_by = defaultdict(list)
+    for r in marts.get("hospital_drg", []):
+        drg_by[r["facility_id"]].append(r)
+    inp_year = marts.get("inp_year", "the latest year")
 
     # ---- hospital pages + JSON
     for h in summary:
+        fin = fin_by.get(h["facility_id"])
+        drgs = sorted(drg_by.get(h["facility_id"], []), key=lambda r: -(r["discharges"] or 0))[:12]
         rows = [r for r in by_fac[h["facility_id"]] if r["show_on_page"]]
         rows.sort(key=lambda r: r["display_order"])
         sections = [(k, label, [r for r in rows if r["domain"] == k]) for k, label in DOMAINS]
@@ -109,6 +120,9 @@ def render_site(marts: dict, settings: Settings) -> Site:
                 f"{(h['city'] or '').title()}, {settings.state_name}, compared with {settings.state_name} and national figures.")
         put(h["url_path"], "hospital.html", f"{h['name'].title()}, {(h['city'] or '').title()} | {settings.site_name}",
             desc, h=h, sections=sections, tiles=tiles, sources=sources, fn_overall=fn_overall,
+            fin=fin, peer=fin_medians.get(fin["bed_band"], {}) if fin else {}, texas_fin=fin_medians["Texas"],
+            fin_metrics=FIN_METRICS, inp=inp_by.get(h["facility_id"]), inp_median=marts.get("inp_median"),
+            drgs=drgs, inp_year=inp_year,
             jsonld=Markup(json.dumps(jsonld).replace("</", "<\\/")))
         site.files[f"/data/hospital/{h['facility_id']}.json"] = json.dumps({
             "id": h["facility_id"], "name": h["name"].title(), "url": h["url_path"],
@@ -186,6 +200,24 @@ def render_site(marts: dict, settings: Settings) -> Site:
     put("/measures/", "measures.html", f"Measures | {settings.site_name}",
         "Every Medicare hospital measure shown on this site, in plain English.", groups=groups)
 
+    # ---- finance and DRG pages
+    fins = sorted([dict(f, h=hs_by_id[f["facility_id"]]) for f in marts.get("finance", [])], key=lambda f: f["h"]["name"])
+    groups_order = ["Texas", "1 to 25 beds", "26 to 99 beds", "100 to 299 beds", "300 or more beds"]
+    put("/finance/", "finance.html", f"{settings.state_name} hospital finances | {settings.site_name}",
+        f"Operating margins, revenue, uncompensated care and cash for {settings.state_name} hospitals from Medicare cost reports.",
+        fin=fins, total=len(summary), metrics=FIN_METRICS, medians=fin_medians,
+        groups=[g for g in groups_order if g in fin_medians])
+    drg_rows = defaultdict(list)
+    for r in marts.get("hospital_drg", []):
+        drg_rows[r["drg_code"]].append(dict(r, h=hs_by_id[r["facility_id"]]))
+    put("/drg/", "drg_index.html", f"Medicare inpatient services in {settings.state_name} | {settings.site_name}",
+        f"Medicare hospital stays and payments by diagnosis group at {settings.state_name} hospitals.",
+        drgs=marts.get("drg_summary", []), inp_year=inp_year)
+    for d in marts.get("drg_summary", []):
+        put(f"/drg/{d['drg_code']}/", "drg.html", f"DRG {d['drg_code']} {d['drg_desc'].capitalize()} in {settings.state_name} | {settings.site_name}",
+            f"{d['drg_desc'].capitalize()}: Medicare discharges and payments at {settings.state_name} hospitals.",
+            d=d, rows=sorted(drg_rows[d["drg_code"]], key=lambda r: -(r["discharges"] or 0)), inp_year=inp_year)
+
     put("/rural/", "rural.html", f"Rural and critical access hospitals in {settings.state_name} | {settings.site_name}",
         f"Critical access and rural emergency hospitals in {settings.state_name} with Medicare measures.",
         cah=[h for h in summary if h["critical_access"]], reh=[h for h in summary if h["rural_emergency"]])
@@ -193,7 +225,8 @@ def render_site(marts: dict, settings: Settings) -> Site:
         "Compare up to four hospitals side by side.")
 
     source_list = "".join(
-        f'<li><a href="https://data.cms.gov/provider-data/dataset/{c.dataset_id}">{c.title}</a> ({c.dataset_id})</li>'
+        (f'<li><a href="https://data.cms.gov/provider-data/dataset/{c.dataset_id}">{c.title}</a> ({c.dataset_id})</li>'
+         if c.source == "pdc" else f'<li>{c.title}, latest data year (data.cms.gov)</li>')
         for c in load_dataset_config() if c.enabled)
     for key, (title, body) in PAGES.items():
         html = body.format(state_name=settings.state_name, site_name=settings.site_name,

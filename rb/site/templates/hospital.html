@@ -25,6 +25,39 @@
 {% if rows %}{{ measure_table(rows) }}{% else %}<p class="na">CMS published no {{ label|lower }} measures for this hospital.</p>{% endif %}
 </section>
 {% endfor %}
+<section id="finances"><h2>Finances (Medicare cost report)</h2>
+{% if fin %}
+<p class="note">From the hospital's cost report for the fiscal year {{ fin.fiscal_year_begin|d_short }} to {{ fin.fiscal_year_end|d_short }}, as filed with CMS. Cost reports are self-reported and unaudited. Peer group: {{ fin.bed_band }} ({{ peer._count }} {{ site.state_name }} hospitals).</p>
+<section class="tiles">
+  <div class="tile"><span class="k">{{ fin.beds|fmt }}</span><span class="l">Beds</span></div>
+  <div class="tile"><span class="k">{{ fin.net_patient_revenue|money }}</span><span class="l">Net patient revenue</span></div>
+  <div class="tile"><span class="k">{{ fin.operating_expense|money }}</span><span class="l">Operating expense</span></div>
+  <div class="tile"><span class="k">{{ fin.net_income|money }}</span><span class="l">Net income</span></div>
+  <div class="tile"><span class="k">{{ fin.uncompensated_care_cost|money }}</span><span class="l">Uncompensated care cost</span></div>
+  <div class="tile"><span class="k">{{ fin.fte_employees|fmt }}</span><span class="l">Employees (FTE)</span></div>
+</section>
+<div class="tscroll"><table class="measures"><thead><tr><th scope="col">Measure</th><th scope="col">This hospital</th><th scope="col">Peer median</th><th scope="col">{{ site.state_name }} median</th><th scope="col" class="hide-sm">Chart</th></tr></thead><tbody>
+{% for col, label, unit in fin_metrics %}<tr><th scope="row">{{ label }}</th><td><strong>{{ fin[col]|fmt(unit) }}</strong></td><td>{{ peer[col]|fmt(unit) }}</td><td>{{ texas_fin[col]|fmt(unit) }}</td><td class="hide-sm">{{ bar(fin[col], peer[col], texas_fin[col], unit) if fin[col] is not none and fin[col] >= 0 else '' }}</td></tr>{% endfor %}
+</tbody></table></div>
+<p class="note">On these charts T marks the peer-group median and N the {{ site.state_name }} median. See <a href="/methodology/#finance">how the ratios are calculated</a> and the <a href="/finance/">finance table for all hospitals</a>.</p>
+{% else %}<p class="na">No cost report for this hospital was found in CMS's latest cost report file.</p>{% endif %}
+</section>
+<section id="services"><h2>Medicare inpatient services</h2>
+{% if inp %}
+<p class="note">Medicare fee-for-service inpatient stays in {{ inp_year }}. CMS leaves out any service with fewer than 11 discharges.</p>
+<section class="tiles">
+  <div class="tile"><span class="k">{{ inp.discharges|fmt }}</span><span class="l">Medicare discharges</span></div>
+  <div class="tile"><span class="k">{{ inp.beneficiaries|fmt }}</span><span class="l">Medicare patients</span></div>
+  <div class="tile"><span class="k">{{ inp.medicare_payment|money }}</span><span class="l">Medicare payments</span></div>
+  <div class="tile"><span class="k">{{ inp.medicare_payment_per_discharge|money }}</span><span class="l">Medicare payment per discharge</span><span class="cmp">{{ site.state_name }} median {{ inp_median|money }}</span></div>
+  <div class="tile"><span class="k">{{ inp.avg_risk_score|fmt('ratio') }}</span><span class="l">Average patient risk score</span></div>
+</section>
+{% if drgs %}<h3>Most common diagnosis groups</h3>
+<div class="tscroll"><table class="measures"><thead><tr><th scope="col">Diagnosis group (DRG)</th><th scope="col">Discharges</th><th scope="col">Average Medicare payment</th><th scope="col">{{ site.state_name }} median</th></tr></thead><tbody>
+{% for d in drgs %}<tr><th scope="row"><a href="/drg/{{ d.drg_code }}/">{{ d.drg_desc|capitalize }}</a> <span class="period">DRG {{ d.drg_code }}</span></th><td>{{ d.discharges|fmt }}</td><td>{{ d.avg_medicare_payment|money }}</td><td>{{ d.tx_median_medicare_payment|money }}</td></tr>{% endfor %}
+</tbody></table></div>{% endif %}
+{% else %}<p class="na">No Medicare inpatient volume data for this hospital.</p>{% endif %}
+</section>
 <section id="notes"><h2>Notes</h2>
 <p>Each measure shows its collection period. "Not available" means CMS did not publish a value; this site never estimates one. Figures marked <sup>m</sup> are the median of {{ site.state_name }} hospitals because CMS publishes no {{ site.state_name }} figure for that measure (<a href="/methodology/#texas-median">methodology</a>). T and N on each chart mark the {{ site.state_name }} and national values.</p>
 <p>Source: CMS Provider Data Catalog, hospital datasets: {% for s in sources %}<a href="https://data.cms.gov/provider-data/dataset/{{ s }}">{{ s }}</a>{% if not loop.last %}, {% endif %}{% endfor %}. Compare this hospital on <a href="/compare/?ids={{ h.facility_id }}">the compare page</a>. CMS facility ID {{ h.facility_id }}.</p>

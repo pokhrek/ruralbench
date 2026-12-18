@@ -12,6 +12,8 @@ def fmt(v, unit: str = "") -> str:
     if unit == "stars":
         n = int(v)
         return f"{n} star" + ("" if n == 1 else "s")
+    if unit == "days":
+        return f"{v:,.0f}"
     if unit == "minutes":
         return f"{v:.0f} min"
     if unit in ("ratio",):
@@ -69,3 +71,17 @@ def stars(n) -> Markup:
         return Markup('<span class="na">Not available</span>')
     n = int(n)
     return Markup(f'<span class="stars" aria-label="{n} out of 5 stars">{"★"*n}<span class="off">{"★"*(5-n)}</span></span>')
+
+
+def money(v) -> str:
+    if v is None:
+        return "Not available"
+    a = abs(v)
+    sign = "-" if v < 0 else ""
+    if a >= 1e9:
+        return f"{sign}${a/1e9:.2f}B"
+    if a >= 1e6:
+        return f"{sign}${a/1e6:.1f}M"
+    if a >= 1e4:
+        return f"{sign}${a/1e3:.0f}K"
+    return f"{sign}${a:,.0f}"

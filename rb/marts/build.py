@@ -28,9 +28,13 @@ DOMAINS = [
     ("infections", "Infections"),
     ("timely", "Timely and effective care"),
     ("spending", "Medicare spending per beneficiary"),
+    ("maternal", "Maternal health"),
+    ("imaging", "Outpatient imaging"),
+    ("rural", "Rural emergency hospital measures"),
+    ("programs", "Medicare payment programs"),
 ]
-SUBJECT_TO_DOMAIN = {"experience": "experience", "readmissions": "readmissions", "deaths": "deaths",
-                     "infections": "infections", "timely": "timely", "spending": "spending"}
+SUBJECT_TO_DOMAIN = {d: d for d in ("experience", "readmissions", "deaths", "infections", "timely", "spending",
+                                     "maternal", "imaging", "rural", "programs")}
 
 
 def _hcahps_value(r: dict) -> tuple[str | None, float | None, str | None]:
@@ -69,6 +73,99 @@ def build_measure_dim(store: Store, results: list[dict]) -> tuple[list[dict], li
             review.append(d)
     store.write("core.measure_dim", dim)
     return dim, review
+
+
+FIN_METRICS = [  # (column, label, unit) shown with Texas and peer-group medians
+    ("operating_margin", "Operating margin", "percent"),
+    ("total_margin", "Total margin", "percent"),
+    ("uncompensated_care_pct", "Uncompensated care as a share of costs", "percent"),
+    ("current_ratio", "Current ratio (current assets / current liabilities)", "ratio"),
+    ("occupancy_pct", "Bed occupancy", "percent"),
+    ("medicare_day_share", "Share of inpatient days paid by Medicare", "percent"),
+    ("medicaid_day_share", "Share of inpatient days paid by Medicaid", "percent"),
+    ("cost_to_charge_ratio", "Cost-to-charge ratio", "ratio"),
+]
+
+
+def bed_band(beds):
+    if beds is None:
+        return "Unknown"
+    if beds <= 25:
+        return "1 to 25 beds"
+    if beds < 100:
+        return "26 to 99 beds"
+    if beds < 300:
+        return "100 to 299 beds"
+    return "300 or more beds"
+
+
+def _div(a, b, scale=1.0, nd=1):
+    if a is None or b is None or b == 0:
+        return None
+    return round(a / b * scale, nd)
+
+
+def _median(xs):
+    xs = [x for x in xs if x is not None]
+    return round(statistics.median(xs), 2) if xs else None
+
+
+def build_finance(fin_rows: list[dict], hosp_ids: set) -> tuple[list[dict], dict]:
+    out = []
+    for f in fin_rows:
+        if f["facility_id"] not in hosp_ids:
+            continue
+        npr = f.get("net_patient_revenue")
+        npr = npr if npr and npr > 0 else None
+        opex = f.get("operating_expense")
+        daily = (opex - (f.get("depreciation") or 0)) / 365 if opex and opex > 0 else None
+        r = dict(f)
+        r.update(
+            operating_margin=_div(f.get("net_income_patients"), npr, 100),
+            total_margin=_div(f.get("net_income"), (npr + (f.get("other_income") or 0)) if npr else None, 100),
+            uncompensated_care_pct=_div(f.get("uncompensated_care_cost"), f.get("total_costs"), 100),
+            days_cash_on_hand=_div(f.get("cash"), daily, 1, 0),
+            current_ratio=_div(f.get("current_assets"), f.get("current_liabilities"), 1, 2),
+            occupancy_pct=_div(f.get("total_days"), f.get("bed_days_available"), 100),
+            medicare_day_share=_div(f.get("medicare_days"), f.get("total_days"), 100),
+            medicaid_day_share=_div(f.get("medicaid_days"), f.get("total_days"), 100),
+            bed_band=bed_band(f.get("beds")),
+        )
+        # clamp values that only arise from incomplete reports
+        for k in ("operating_margin", "total_margin"):
+            if r[k] is not None and abs(r[k]) > 200:
+                r[k] = None
+        out.append(r)
+    bands = defaultdict(list)
+    for r in out:
+        bands[r["bed_band"]].append(r)
+    medians = {"Texas": {m: _median(r[m] for r in out) for m, _, _ in FIN_METRICS}}
+    for b, rs in bands.items():
+        medians[b] = {m: _median(r[m] for r in rs) for m, _, _ in FIN_METRICS}
+        medians[b]["_count"] = len(rs)
+    medians["Texas"]["_count"] = len(out)
+    return out, medians
+
+
+def build_drg(drg_rows: list[dict], hosp_ids: set) -> tuple[list[dict], list[dict]]:
+    rows = [r for r in drg_rows if r["facility_id"] in hosp_ids]
+    by = defaultdict(list)
+    for r in rows:
+        by[r["drg_code"]].append(r)
+    summary = []
+    med = {}
+    for code, rs in by.items():
+        dis = sum(r["discharges"] or 0 for r in rs)
+        pay = [r["avg_medicare_payment"] for r in rs if r["avg_medicare_payment"] is not None]
+        med[code] = _median(pay)
+        wavg = (sum((r["avg_medicare_payment"] or 0) * (r["discharges"] or 0) for r in rs) / dis) if dis else None
+        summary.append({"drg_code": code, "drg_desc": rs[0]["drg_desc"], "hospitals": len(rs), "discharges": dis,
+                        "median_medicare_payment": med[code],
+                        "avg_medicare_payment": round(wavg, 2) if wavg else None,
+                        "slug": slugify(f"{code} {rs[0]['drg_desc']}")})
+    summary.sort(key=lambda r: -r["discharges"])
+    hosp = [{**r, "tx_median_medicare_payment": med.get(r["drg_code"])} for r in rows]
+    return summary, hosp
 
 
 def build_marts(store: Store, settings: Settings, run: dict | None = None) -> dict:
@@ -173,6 +270,28 @@ def build_marts(store: Store, settings: Settings, run: dict | None = None) -> di
         summary.append(row)
     summary.sort(key=lambda r: r["name"])
 
+    # ---- cost reports, inpatient volumes and DRGs
+    hosp_set = {h["facility_id"] for h in hospitals}
+    finance, fin_medians = build_finance(store.read("core.hospital_finance"), hosp_set)
+    fin_by = {f["facility_id"]: f for f in finance}
+    inpatient = [r for r in store.read("core.inpatient_summary") if r["facility_id"] in hosp_set]
+    inp_by = {r["facility_id"]: r for r in inpatient}
+    inp_median = _median(r["medicare_payment_per_discharge"] for r in inpatient)
+    drg_summary, hosp_drg = build_drg(store.read("core.drg_result"), hosp_set)
+    for row in summary:
+        f = fin_by.get(row["facility_id"], {})
+        i = inp_by.get(row["facility_id"], {})
+        row.update(beds=f.get("beds"), bed_band=f.get("bed_band") or bed_band(None),
+                   rural_urban=f.get("rural_urban"), operating_margin=f.get("operating_margin"),
+                   uncompensated_care_pct=f.get("uncompensated_care_pct"), net_patient_revenue=f.get("net_patient_revenue"),
+                   medicare_discharges=i.get("discharges"),
+                   medicare_payment_per_discharge=i.get("medicare_payment_per_discharge"))
+    store.write("mart.hospital_finance", finance)
+    store.write("mart.finance_benchmark", [{"group": g, **{k: v for k, v in m.items()}} for g, m in fin_medians.items()])
+    store.write("mart.inpatient", inpatient)
+    store.write("mart.drg_summary", drg_summary)
+    store.write("mart.hospital_drg", hosp_drg)
+
     # measure_ranking (shown measures with numeric values, ordered)
     ranking = sorted(
         [{k: r[k] for k in ("measure_id", "plain_name", "domain", "facility_id", "value_num", "value_text",
@@ -218,6 +337,13 @@ def build_marts(store: Store, settings: Settings, run: dict | None = None) -> di
         "rating_distribution": {k: rating_dist.get(k, 0) for k in ("5", "4", "3", "2", "1", "Not Available")},
         "headline": headline_cmp,
         "counties": len({s["county"] for s in summary}),
+        "finance_hospitals": len(finance),
+        "median_operating_margin": fin_medians["Texas"].get("operating_margin"),
+        "negative_operating_margin": sum(1 for f in finance if (f["operating_margin"] or 0) < 0 and f["operating_margin"] is not None),
+        "uncompensated_care_total": round(sum(f.get("uncompensated_care_cost") or 0 for f in finance)),
+        "medicare_discharges_total": round(sum(r.get("discharges") or 0 for r in inpatient)),
+        "drgs": len(drg_summary),
+        "by_bed_band": dict(Counter(s.get("bed_band") for s in summary).most_common()),
     }
 
     runs = store.read("ops.load_run")
@@ -252,6 +378,16 @@ def build_marts(store: Store, settings: Settings, run: dict | None = None) -> di
                   if r.get("dataset_id") in hosp_ds and r.get("status") == "loaded"), default=None)
     removed = [r for r in removed_all if r["removed_release"] == latest]  # shown for one release (WEB-12)
 
-    return {"footnotes": footnotes, "removed": removed, "hospital_summary": summary, "hospital_measure": hm_rows, "measure_ranking": ranking,
+    import re as _re
+    years = {}
+    for r in store.read("ops.load_dataset"):
+        if r.get("status") == "loaded":
+            m = _re.search(r"\((\d{4})\)", r.get("title") or "")
+            if m:
+                years[r["dataset_id"]] = m.group(1)
+    return {"inp_year": years.get("mup-inp-prv", "the latest year"), "fin_year": years.get("hcris"),
+            "finance": finance, "fin_medians": fin_medians, "inpatient": inpatient, "inp_median": inp_median,
+            "drg_summary": drg_summary, "hospital_drg": hosp_drg,
+            "footnotes": footnotes, "removed": removed, "hospital_summary": summary, "hospital_measure": hm_rows, "measure_ranking": ranking,
             "geo_summary": geo, "state_summary": state_summary, "last_load": last_load,
             "measure_dim": dim_rows, "needs_review": review}

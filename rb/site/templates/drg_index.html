@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block main %}
+<h1>Medicare inpatient services in {{ site.state_name }}</h1>
+<p>Medicare fee-for-service hospital stays in {{ inp_year }} by diagnosis-related group (DRG), the groups Medicare uses to pay for a hospital stay. {{ drgs|length }} groups across {{ site.state_name }} hospitals. CMS leaves out any hospital with fewer than 11 discharges in a group.</p>
+<div class="tscroll"><table class="list sortable" id="hosp"><thead><tr>
+<th scope="col"><button type="button" data-sort="0">Diagnosis group</button></th>
+<th scope="col"><button type="button" data-sort="1" data-num="1">Hospitals</button></th>
+<th scope="col"><button type="button" data-sort="2" data-num="1">Discharges</button></th>
+<th scope="col"><button type="button" data-sort="3" data-num="1">Median Medicare payment</button></th></tr></thead><tbody>
+{% for d in drgs %}<tr><td><a href="/drg/{{ d.drg_code }}/">{{ d.drg_desc|capitalize }}</a> <span class="period">DRG {{ d.drg_code }}</span></td><td data-v="{{ d.hospitals }}">{{ d.hospitals }}</td><td data-v="{{ d.discharges }}">{{ d.discharges|fmt }}</td><td data-v="{{ d.median_medicare_payment or 0 }}">{{ d.median_medicare_payment|money }}</td></tr>{% endfor %}
+</tbody></table></div>
+{% endblock %}
+{% block scripts %}<script src="/static/site.js?v={{ asset_v }}" defer></script>{% endblock %}

@@ -78,3 +78,29 @@ STK_05,Stroke patients given clot prevention medicine by end of day 2,timely,per
 SAFE_USE_OF_OPIOIDS,Patients prescribed opioids and benzodiazepines together,timely,percent,0,415,1,0
 EDV,Emergency department volume,timely,category,,416,1,0
 MSPB-1,Medicare spending per patient (ratio to national),spending,ratio,,500,1,1
+READM_30_AMI_HRRP,Excess readmission ratio: heart attack (penalty program),programs,ratio,0,600,1,0
+READM_30_HF_HRRP,Excess readmission ratio: heart failure (penalty program),programs,ratio,0,601,1,0
+READM_30_PN_HRRP,Excess readmission ratio: pneumonia (penalty program),programs,ratio,0,602,1,0
+READM_30_COPD_HRRP,Excess readmission ratio: COPD (penalty program),programs,ratio,0,603,1,0
+READM_30_CABG_HRRP,Excess readmission ratio: heart bypass surgery (penalty program),programs,ratio,0,604,1,0
+READM_30_HIP_KNEE_HRRP,Excess readmission ratio: hip or knee replacement (penalty program),programs,ratio,0,605,1,0
+HAC_TOTAL,Hospital-acquired condition program total score,programs,score,0,610,1,0
+HAC_PAYMENT_REDUCTION,Payment reduced under the hospital-acquired condition program,programs,category,,611,1,0
+VBP_TPS,Value-based purchasing total performance score (out of 100),programs,score,1,620,1,0
+VBP_CLINICAL,Value-based purchasing: clinical outcomes domain (weighted),programs,score,1,621,1,0
+VBP_ENGAGEMENT,Value-based purchasing: person and community engagement domain (weighted),programs,score,1,622,1,0
+VBP_SAFETY,Value-based purchasing: safety domain (weighted),programs,score,1,623,1,0
+VBP_EFFICIENCY,Value-based purchasing: efficiency and cost domain (weighted),programs,score,1,624,1,0
+PI_MEETS,Meets Medicare's electronic health record interoperability criteria,programs,category,,630,1,0
+OP_10,Abdomen CT scans done twice (with and without contrast),imaging,percent,0,700,1,0
+OP_39,Patients called back after a screening mammogram,imaging,percent,,701,1,0
+PC_02,Cesarean births among first-time low-risk mothers,maternal,percent,0,800,1,0
+PC_07a,Severe complications during birth (per 10000 deliveries),maternal,rate,0,801,1,0
+PC_07b,Severe complications during birth excluding transfusion-only cases (per 10000),maternal,rate,0,802,1,0
+SM_7,Takes part in a statewide maternal safety program,maternal,category,,803,1,0
+REH_OP_18a,Median time in the emergency department before leaving (minutes),rural,minutes,0,900,1,0
+REH_OP_18b,Median time in the emergency department before leaving excluding transfers (minutes),rural,minutes,0,901,1,0
+REH_OP_18c,Median time in the emergency department for psychiatric patients (minutes),rural,minutes,0,902,1,0
+REH_OP_18d,Median time in the emergency department for transferred patients (minutes),rural,minutes,0,903,1,0
+REH_OP_36,Hospital visits within 7 days of outpatient surgery (ratio),rural,ratio,0,904,1,0
+REH_OP_10,Abdomen CT scans done twice (with and without contrast),rural,percent,0,905,1,0

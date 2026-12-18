@@ -1,0 +1,19 @@
+State,Measure ID,Measure Name,Score,Footnote,Start Date,End Date
+AL,PC_02_S_RATE,Cesarean Birth,28,,01/01/2025,12/31/2025
+AL,PC_07a,Risk Adjusted Severe Obstetric Complications (All),382,,01/01/2025,12/31/2025
+AL,PC_07a_S_BOTTOM,Bottom twenty-five percent performers - Risk Adjusted Severe Obstetric Complications (All),16,,01/01/2025,12/31/2025
+AL,PC_07a_S_MIDDLE,Moderate performers - Risk Adjusted Severe Obstetric Complications (All),18,,01/01/2025,12/31/2025
+AL,PC_07a_S_TOP,Top twenty-five percent performers - Risk Adjusted Severe Obstetric Complications (All),4,,01/01/2025,12/31/2025
+AL,PC_07b,Risk Adjusted Severe Obstetric Complications (excluding blood-transfusion-only cases),48,,01/01/2025,12/31/2025
+AL,PC_07b_S_BOTTOM,Bottom twenty-five percent performers - Risk Adjusted Severe Obstetric Complications (excluding blood-transfusion-only cases),7,,01/01/2025,12/31/2025
+AL,PC_07b_S_MIDDLE,Moderate performers - Risk Adjusted Severe Obstetric Complications (excluding blood-transfusion-only cases),19,,01/01/2025,12/31/2025
+AL,PC_07b_S_TOP,Top twenty-five percent performers - Risk Adjusted Severe Obstetric Complications (excluding blood-transfusion-only cases),12,,01/01/2025,12/31/2025
+TX,PC_02_S_RATE,Cesarean Birth,26,,01/01/2025,12/31/2025
+TX,PC_07a,Risk Adjusted Severe Obstetric Complications (All),248,,01/01/2025,12/31/2025
+TX,PC_07a_S_BOTTOM,Bottom twenty-five percent performers - Risk Adjusted Severe Obstetric Complications (All),46,,01/01/2025,12/31/2025
+TX,PC_07a_S_MIDDLE,Moderate performers - Risk Adjusted Severe Obstetric Complications (All),73,,01/01/2025,12/31/2025
+TX,PC_07a_S_TOP,Top twenty-five percent performers - Risk Adjusted Severe Obstetric Complications (All),67,,01/01/2025,12/31/2025
+TX,PC_07b,Risk Adjusted Severe Obstetric Complications (excluding blood-transfusion-only cases),56,,01/01/2025,12/31/2025
+TX,PC_07b_S_BOTTOM,Bottom twenty-five percent performers - Risk Adjusted Severe Obstetric Complications (excluding blood-transfusion-only cases),35,,01/01/2025,12/31/2025
+TX,PC_07b_S_MIDDLE,Moderate performers - Risk Adjusted Severe Obstetric Complications (excluding blood-transfusion-only cases),101,,01/01/2025,12/31/2025
+TX,PC_07b_S_TOP,Top twenty-five percent performers - Risk Adjusted Severe Obstetric Complications (excluding blood-transfusion-only cases),50,,01/01/2025,12/31/2025

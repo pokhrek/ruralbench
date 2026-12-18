@@ -128,7 +128,7 @@ def sources(_: str = Depends(require_admin)):
             row["state"] = "disabled"
         else:
             try:
-                m = src.metadata(c.dataset_id)
+                m = src.metadata_for(c)
                 row["source_modified"] = m.modified
                 row["state"] = ("never loaded" if not prev else
                                 "up to date" if prev.get("source_modified") == m.modified else "new data available")

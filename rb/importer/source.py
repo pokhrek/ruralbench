@@ -39,6 +39,34 @@ class Source:
                 time.sleep(2 ** attempt * 2)
         raise RuntimeError(f"Download failed after 3 attempts: {url}: {last}")
 
+    _catalog: list | None = None
+
+    def metadata_for(self, cfg) -> SourceMeta:
+        if cfg.source == "datajson":
+            return self.datajson_metadata(cfg)
+        return self.metadata(cfg.dataset_id)
+
+    def datajson_metadata(self, cfg) -> SourceMeta:
+        """data.cms.gov publishes one entry per data year; take the latest year's CSV."""
+        if self._catalog is None:
+            base = self.s.source_base.split("/provider-data")[0]
+            self._catalog = self._get(f"{base}/data.json", timeout=300).json()["dataset"]
+        best = None
+        for x in self._catalog:
+            if x.get("title", "").split(" : ")[0].strip() != cfg.source_title:
+                continue
+            for di in x.get("distribution", []):
+                if di.get("format") != "CSV" and di.get("mediaType") != "text/csv":
+                    continue
+                start = ((di.get("temporal") or [{}])[0] or {}).get("startDate") or ""
+                if not best or start > best[0]:
+                    best = (start, di)
+        if not best:
+            raise RuntimeError(f"No CSV found in the data.cms.gov catalog for {cfg.source_title!r}")
+        start, di = best
+        return SourceMeta(cfg.dataset_id, f"{cfg.source_title} ({start[:4]})", di.get("modified"),
+                          di.get("modified"), di["downloadURL"])
+
     def metadata(self, dataset_id: str) -> SourceMeta:
         d = self._get(f"{self.s.source_base}/metastore/schemas/dataset/items/{dataset_id}").json()
         dist = d.get("distribution") or [{}]
@@ -61,6 +89,9 @@ class FileSource(Source):
     def __init__(self, settings: Settings, folder: str | Path):
         super().__init__(settings)
         self.folder = Path(folder)
+
+    def metadata_for(self, cfg) -> SourceMeta:
+        return self.metadata(cfg.dataset_id)
 
     def metadata(self, dataset_id: str) -> SourceMeta:
         import json

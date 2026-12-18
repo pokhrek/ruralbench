@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block main %}
+<h1>{{ site.state_name }} hospital finances</h1>
+<p>Figures from each hospital's latest Medicare cost report. Cost reports are self-reported and unaudited; hospitals' fiscal years differ. {{ fin|length }} of {{ total }} hospitals have a cost report in CMS's file. See <a href="/methodology/#finance">how the ratios are calculated</a>.</p>
+<h2>Medians by size</h2>
+<div class="tscroll"><table class="measures"><thead><tr><th scope="col">Group</th><th scope="col">Hospitals</th>{% for col, label, unit in metrics[:5] %}<th scope="col">{{ label }}</th>{% endfor %}</tr></thead><tbody>
+{% for g in groups %}<tr><th scope="row">{{ g }}</th><td>{{ medians[g]._count }}</td>{% for col, label, unit in metrics[:5] %}<td>{{ medians[g][col]|fmt(unit) }}</td>{% endfor %}</tr>{% endfor %}
+</tbody></table></div>
+<h2>All hospitals</h2>
+<div class="tscroll"><table class="list sortable" id="hosp"><thead><tr>
+<th scope="col"><button type="button" data-sort="0">Hospital</button></th>
+<th scope="col"><button type="button" data-sort="1">Size</button></th>
+<th scope="col"><button type="button" data-sort="2" data-num="1">Beds</button></th>
+<th scope="col"><button type="button" data-sort="3" data-num="1">Net patient revenue</button></th>
+<th scope="col"><button type="button" data-sort="4" data-num="1">Operating margin</button></th>
+<th scope="col"><button type="button" data-sort="5" data-num="1">Uncompensated care</button></th>
+<th scope="col"><button type="button" data-sort="6" data-num="1">Total margin</button></th>
+<th scope="col">Fiscal year end</th></tr></thead><tbody>
+{% for f in fin %}<tr><td><a href="{{ f.h.url_path }}#finances">{{ f.h.name|title }}</a></td><td>{{ f.bed_band }}</td>
+<td data-v="{{ f.beds if f.beds is not none else -1 }}">{{ f.beds|fmt }}</td>
+<td data-v="{{ f.net_patient_revenue if f.net_patient_revenue is not none else -1e15 }}">{{ f.net_patient_revenue|money }}</td>
+<td data-v="{{ f.operating_margin if f.operating_margin is not none else -1e15 }}">{{ f.operating_margin|fmt('percent') }}</td>
+<td data-v="{{ f.uncompensated_care_pct if f.uncompensated_care_pct is not none else -1e15 }}">{{ f.uncompensated_care_pct|fmt('percent') }}</td>
+<td data-v="{{ f.total_margin if f.total_margin is not none else -1e15 }}">{{ f.total_margin|fmt('percent') }}</td>
+<td>{{ f.fiscal_year_end|d_short }}</td></tr>{% endfor %}
+</tbody></table></div>
+{% endblock %}
+{% block scripts %}<script src="/static/site.js?v={{ asset_v }}" defer></script>{% endblock %}
