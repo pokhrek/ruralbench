@@ -7,7 +7,7 @@
   var T=es?{wait:'Buscando en los datos…',err:'No se pudo responder. Intente más tarde.'}:{wait:'Looking through the data…',err:'Something went wrong. Please try again later.'};
   function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
   function render(t){
-    var h=esc(t).replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>')
+    var h=esc(t.replace(/\[([^\]]*)\]\((\/[^)\s]+)\)/g,'$2')).replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>')
       .replace(/(^|[\s(])(\/(?:hospital|drg|measure|county|city)\/[\w\-\/]+)/g,function(m,a,p){return a+'<a href="'+(es?'/es':'')+p+'">'+p+'</a>'});
     var lines=h.split(/\n/), html='', inList=false;
     lines.forEach(function(l){var m=l.match(/^\s*(?:[-*•]|\d+\.)\s+(.*)/);

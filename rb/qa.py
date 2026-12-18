@@ -19,7 +19,7 @@ import requests
 from rb.site.keywords import drg_keywords
 
 MODEL = os.environ.get("RB_GEMINI_MODEL", "gemini-flash-lite-latest")
-FALLBACKS = ["gemini-flash-latest"]
+FALLBACKS = ["gemini-3.5-flash-lite"]
 DAILY_CAP = int(os.environ.get("RB_QA_DAILY_CAP", "300"))
 PER_IP_HOUR = int(os.environ.get("RB_QA_PER_IP_HOUR", "10"))
 MAX_Q = 300
@@ -36,6 +36,7 @@ Rules:
 - emergency_services = whether the hospital itself has an emergency department. nearest_er_miles = straight-line miles from that hospital to the nearest OTHER hospital with an emergency department.
 - Star ratings, death and readmission rates come from CMS. Lower death and readmission rates are better.
 - When INPATIENT SERVICES rows are given and the question is about price or cost, list the hospitals with the lowest average Medicare payment first, showing the dollar amount, the hospital's star rating and its page path. Mention the Texas median payment for comparison.
+- Write page paths as plain text, not as Markdown links.
 - Be brief: at most 6 sentences or a short list of up to 5 hospitals. Include each hospital's page path (like /hospital/...) so people can check.
 - Answer in the same language as the question (English or Spanish).
 - Link only to the page paths given in the rows (they start with /). Never invent web addresses or site names.
