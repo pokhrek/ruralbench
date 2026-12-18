@@ -8,7 +8,7 @@
 <p>Peer group: <strong>{{ h.peer_group }}</strong></p>
 <p>Peer hospitals: {{ peer_n }}</p>
 <p>Compared with the peer-group median and the {{ site.state_name }} median of all hospitals.</p>
-<p class="noprint"><button type="button" class="btn" id="print-btn">Print or save as PDF</button> <a class="btn ghost" href="{{ h.url_path }}">Full hospital page</a></p>
+<p class="noprint"><button type="button" class="btn" id="print-btn">Print or save as PDF</button> <a class="btn ghost" href="{{ h.url_path }}">Full hospital page</a> <a class="btn ghost" href="/downloads/hospital/{{ h.facility_id }}.zip" download>Download the data</a></p>
 </header>
 {% if notes %}<section><h2>What stands out</h2><ul class="standout">{% for kind, text in notes %}<li class="{{ kind }}">{{ text }}</li>{% endfor %}</ul>
 <p class="note">Automatic comparisons against the peer-group median. They describe the data; they are not advice.</p></section>{% endif %}
@@ -21,7 +21,7 @@
 </section>
 <section><h2>Medicare payment programs</h2>
 <table class="measures kv"><tbody>
-<tr><th scope="row">Base Medicare DRG payments in the latest cost report</th><td>{{ pen.base|money }}</td></tr>
+<tr><th scope="row">Medicare inpatient payments</th><td>{{ pen.base|money }}</td></tr>
 <tr><th scope="row">Hospital-acquired condition program 1% payment cut</th><td>{{ pen.hac or 'Not available' }}</td></tr>
 {% if pen.hac_penalty %}<tr><th scope="row">Estimated yearly cut</th><td>{{ pen.hac_penalty|money }}</td></tr>{% endif %}
 <tr><th scope="row">Readmission conditions above expected</th><td>{{ pen.hrrp_over|length }} / {{ pen.hrrp_count }}</td></tr>
@@ -42,6 +42,20 @@
 {% for c in mkt.counties[:6] %}<tr><th scope="row">{{ c.county }}</th><td>{{ c.cases|fmt }}</td><td>{{ c.share|fmt('percent') if c.county != 'Outside Texas' else '' }}</td></tr>{% endfor %}
 </tbody></table>
 </section>{% endif %}
+<section><h2>Price position and competition</h2>
+<table class="measures kv"><tbody>
+<tr><th scope="row">Medicare inpatient price index (Texas median = 1.00)</th><td>{{ ana.ip_index|fmt('ratio') }}</td></tr>
+<tr><th scope="row">Medicare outpatient price index (Texas median = 1.00)</th><td>{{ ana.op_index|fmt('ratio') }}</td></tr>
+<tr><th scope="row">Charge-to-payment ratio</th><td>{{ ana.markup|fmt('ratio') }}</td></tr>
+<tr><th scope="row">Share of home county's Medicare cases</th><td>{{ ana.home_share|fmt('percent') }}</td></tr>
+<tr><th scope="row">Home county market concentration (HHI)</th><td>{{ ana.county_hhi|fmt }}</td></tr>
+<tr><th scope="row">Meets EHR interoperability criteria</th><td>{{ ana.pi or 'Not available' }}</td></tr>
+<tr><th scope="row">Measures published</th><td>{{ h.measures_published }}</td></tr>
+</tbody></table>
+{% if ana.competitors %}<table class="measures"><thead><tr><th scope="col">Other hospitals treating home county residents</th><th scope="col">Share of the county's cases</th></tr></thead><tbody>
+{% for c in ana.competitors %}<tr><th scope="row"><a href="{{ c.h.url_path }}">{{ c.h.name|title }}</a> <span class="period">{{ c.h.city|title }}</span></th><td>{{ c.share|fmt('percent') }}</td></tr>{% endfor %}
+</tbody></table>{% endif %}
+</section>
 {% if drgs or apcs %}<section><h2>Prices against {{ site.state_name }}</h2>
 {% if drgs %}<table class="measures"><thead><tr><th scope="col">Inpatient group</th><th scope="col">Discharges</th><th scope="col">Medicare payment</th><th scope="col">{{ site.state_name }} median</th></tr></thead><tbody>
 {% for d in drgs[:8] %}<tr><th scope="row">{{ d.drg_desc|capitalize }}</th><td>{{ d.discharges|fmt }}</td><td>{{ d.avg_medicare_payment|money }}</td><td>{{ d.tx_median_medicare_payment|money }}</td></tr>{% endfor %}
@@ -61,7 +75,7 @@
 {% if hpt %}<tr><th scope="row">Latest action</th><td>{{ hpt[0].action }} ({{ hpt[0].action_date|d_short }})</td></tr>{% endif %}
 </tbody></table>
 </section>
-<p class="note">Sources: CMS Provider Data Catalog, Medicare cost reports, Medicare inpatient and outpatient utilization files, Hospital Service Area file, Provider of Services file, Medicare ownership files. Cost reports are self-reported and unaudited. Dollar estimates apply program percentages to cost-report DRG payments.</p>
+<p class="note">Sources: CMS Provider Data Catalog, Medicare cost reports, Medicare inpatient and outpatient utilization files, Hospital Service Area file, Provider of Services file, Medicare ownership files. Cost reports are self-reported and unaudited. Dollar estimates apply program percentages to Medicare inpatient payments.</p>
 </div>
 {% endblock %}
 {% block scripts %}<script src="/static/site.js?v={{ asset_v }}" defer></script>{% endblock %}

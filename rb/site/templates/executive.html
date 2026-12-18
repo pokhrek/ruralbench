@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block main %}
+<h1>Executive analytics: {{ site.state_name }} hospitals</h1>
+<p>A one-page view for CEOs, CFOs and informatics leaders: finances, Medicare prices, payment-program exposure, market position and data readiness across all {{ k.hospitals }} {{ site.state_name }} hospitals. Every hospital also has a <a href="/downloads/hospital/">data download</a> and a printable benchmark report.</p>
+<p class="exec-tabs noprint"><a href="#ceo">Strategy</a> <a href="#cfo">Finance</a> <a href="#market">Market</a> <a href="#informatics">Informatics</a> <a href="#screener">All hospitals</a></p>
+<section class="tiles">
+<div class="tile"><span class="k">{{ k.median_margin|fmt('percent') }}</span><span class="l">Median operating margin</span></div>
+<div class="tile"><span class="k">{{ k.neg_pct|fmt('percent') }}</span><span class="l">Hospitals losing money on patient care</span></div>
+<div class="tile"><span class="k">{{ k.npr|money }}</span><span class="l">Net patient revenue, all cost reports</span></div>
+<div class="tile"><span class="k">{{ k.uncomp|money }}</span><span class="l">Uncompensated care cost</span></div>
+<div class="tile"><span class="k">{{ k.hac_n }}</span><span class="l">Hospitals with a hospital-acquired condition payment cut</span>{% if k.hac_total %}<span class="cmp">About {{ k.hac_total|money }} a year</span>{% endif %}</div>
+<div class="tile"><span class="k">{{ k.hrrp_n }}</span><span class="l">Hospitals with readmissions above expected</span></div>
+</section>
+
+<h2 id="ceo">Strategy: value for patients</h2>
+<p>Each dot is a hospital. Across: its Medicare inpatient price index (what Medicare paid for its mix of stays against the {{ site.state_name }} median for the same stays; 1.00 is the median). Up: the share of patients who would definitely recommend it. Upper left is lower price with higher patient loyalty. Select a dot to open the hospital.</p>
+{{ scatter(value_pts, 'Medicare inpatient price index', 'Would definitely recommend', 'ratio', 'percent', xref=1.0, yref=k.median_recommend) }}
+
+<h2 id="cfo">Finance</h2>
+<p>Operating margin against bed occupancy. Dots below the dashed line lose money on patient care.</p>
+{{ scatter(fin_pts, 'Bed occupancy', 'Operating margin', 'percent', 'percent', yref=0) }}
+<h3>Peer groups</h3>
+<div class="tscroll"><table class="measures"><thead><tr><th scope="col">Peer group</th><th scope="col">Hospitals</th><th scope="col">Median operating margin</th><th scope="col">Losing money</th><th scope="col">Median occupancy</th><th scope="col">Median price index</th><th scope="col">Median charge-to-payment ratio</th></tr></thead><tbody>
+{% for g in peers %}<tr><th scope="row">{{ g.name }}</th><td>{{ g.n }}</td><td>{{ g.margin|fmt('percent') }}</td><td>{{ g.neg|fmt('percent') }}</td><td>{{ g.occ|fmt('percent') }}</td><td>{{ g.index|fmt('ratio') }}</td><td>{{ g.markup|fmt('ratio') }}</td></tr>{% endfor %}
+</tbody></table></div>
+<h3>Medicare payment programs</h3>
+<p>Estimated from each hospital's Medicare inpatient payments: up to 3% is at risk under the readmissions program, 1% under the hospital-acquired condition program, and 2% is withheld under value-based purchasing. Across {{ site.state_name }}, that is about <strong>{{ k.at_stake|money }}</strong> of yearly Medicare payments tied to quality. <a href="/methodology/#penalties">How this is estimated</a>.</p>
+{% if hac_top %}<div class="tscroll"><table class="measures"><thead><tr><th scope="col">Largest estimated hospital-acquired condition cuts</th><th scope="col">City</th><th scope="col">Estimated yearly cut</th></tr></thead><tbody>
+{% for h, v in hac_top %}<tr><th scope="row"><a href="{{ h.url_path }}#penalties">{{ h.name|title }}</a></th><td>{{ h.city|title }}</td><td>{{ v|money }}</td></tr>{% endfor %}
+</tbody></table></div>{% endif %}
+<h3>Health systems</h3>
+<div class="tscroll"><table class="measures"><thead><tr><th scope="col">System</th><th scope="col">Hospitals</th><th scope="col">Net patient revenue</th><th scope="col">Median operating margin</th><th scope="col">Average stars</th></tr></thead><tbody>
+{% for s in systems[:10] %}<tr><th scope="row"><a href="/system/{{ s.slug }}/">{{ s.name|title }}</a></th><td>{{ s.hospitals }}</td><td>{{ s.net_patient_revenue|money }}</td><td>{{ s.median_margin|fmt('percent') }}</td><td>{{ '%.1f'|format(s.avg_stars) if s.avg_stars else 'Not rated' }}</td></tr>{% endfor %}
+</tbody></table></div>
+<p><a href="/systems/">All systems, sales and mergers</a></p>
+
+<h2 id="market">Market</h2>
+<p>Where each county's Medicare patients are treated, from the Hospital Service Area file ({{ svc_year or 'latest year' }}). Concentration uses the Herfindahl-Hirschman index of hospital shares (above 2,500 is highly concentrated). "Treated in county" below 50% means most residents leave the county for hospital care, a sign of outmigration that local hospitals may win back.</p>
+<div class="kpi-grid">
+<div class="panel"><h3>Most concentrated markets</h3><table class="measures"><thead><tr><th scope="col">County</th><th scope="col">Index</th><th scope="col">Largest share</th></tr></thead><tbody>
+{% for c, v in hhi_top %}<tr><th scope="row">{{ c|title }}</th><td>{{ v.hhi|fmt }}</td><td>{{ v.top_share|fmt('percent') }}</td></tr>{% endfor %}</tbody></table></div>
+<div class="panel"><h3>Most outmigration</h3><p class="note">Counties whose own hospitals report Medicare service-area data.</p><table class="measures"><thead><tr><th scope="col">County</th><th scope="col">Cases</th><th scope="col">Treated in county</th></tr></thead><tbody>
+{% for c, v in leak %}<tr><th scope="row"><a href="/county/{{ v.slug }}/#market">{{ c|title }}</a></th><td>{{ v.cases|fmt }}</td><td>{{ v.stay_pct|fmt('percent') }}</td></tr>{% endfor %}</tbody></table></div>
+</div>
+
+<h2 id="informatics">Informatics and data readiness</h2>
+<section class="tiles">
+<div class="tile"><span class="k">{{ k.pi_yes }} / {{ k.pi_n }}</span><span class="l">Meet Medicare's EHR interoperability criteria</span></div>
+<div class="tile"><span class="k">{{ k.unrated }}</span><span class="l">Hospitals without an overall star rating</span></div>
+<div class="tile"><span class="k">{{ k.median_measures|fmt }}</span><span class="l">Median measures published per hospital</span></div>
+<div class="tile"><span class="k">{{ k.hpt_hosp }}</span><span class="l">Hospitals with a price transparency action</span></div>
+</section>
+<div class="tscroll"><table class="measures"><thead><tr><th scope="col">Price transparency action</th><th scope="col">{{ site.state_name }} actions</th></tr></thead><tbody>
+{% for a, n in hpt_types %}<tr><th scope="row">{{ a }}</th><td>{{ n }}</td></tr>{% endfor %}
+</tbody></table></div>
+<p class="note">A hospital without a star rating, or with few published measures, usually reports too few cases; check whether all quality data is being submitted. Price transparency actions are listed on <a href="/price-transparency/">their own page</a>.</p>
+
+<h2 id="screener">All hospitals</h2>
+<form class="filters" id="tfilter" hidden role="search" onsubmit="return false">
+<label for="tf-q">Filter by hospital, city, county or system</label> <input id="tf-q" type="search" data-filter-table="hosp" autocomplete="off">
+<span id="tf-count" aria-live="polite"></span>
+</form>
+<div class="tscroll"><table class="list sortable" id="hosp"><thead><tr>
+<th scope="col"><button type="button" data-sort="0">Hospital</button></th>
+<th scope="col"><button type="button" data-sort="1">Peer group</button></th>
+<th scope="col"><button type="button" data-sort="2" data-num="1">Operating margin</button></th>
+<th scope="col"><button type="button" data-sort="3" data-num="1">Price index</button></th>
+<th scope="col"><button type="button" data-sort="4" data-num="1">Charge-to-payment ratio</button></th>
+<th scope="col"><button type="button" data-sort="5" data-num="1">Stars</button></th>
+<th scope="col"><button type="button" data-sort="6" data-num="1">Would recommend</button></th>
+<th scope="col"><button type="button" data-sort="7" data-num="1">Home county share</button></th>
+<th scope="col"><span class="sr-only">Report</span></th></tr></thead><tbody>
+{% for h in screener %}<tr data-search="{{ (h.name ~ ' ' ~ h.city ~ ' ' ~ h.county ~ ' ' ~ (h.system or ''))|lower }}"><td><a href="{{ h.url_path }}">{{ h.name|title }}</a></td><td>{{ h.peer_group }}</td><td data-v="{{ h.operating_margin if h.operating_margin is not none else -999 }}">{{ h.operating_margin|fmt('percent') }}</td><td data-v="{{ h.ip_price_index or -1 }}">{{ h.ip_price_index|fmt('ratio') }}</td><td data-v="{{ h.charge_markup or -1 }}">{{ h.charge_markup|fmt('ratio') }}</td><td data-v="{{ h.overall_rating_num or -1 }}">{{ h.overall_rating_num|fmt('stars') }}</td><td data-v="{{ h.recommend_pct if h.recommend_pct is not none else -1 }}">{{ h.recommend_pct|fmt('percent') }}</td><td data-v="{{ h.home_county_share if h.home_county_share is not none else -1 }}">{{ h.home_county_share|fmt('percent') }}</td><td><a href="{{ h.url_path }}report/">Report</a></td></tr>{% endfor %}
+</tbody></table></div>
+<p class="note">Price index: Medicare payment for the hospital's inpatient stays divided by the {{ site.state_name }} median payment for the same diagnosis groups (needs 3 or more groups). Charge-to-payment ratio: list-price charges divided by Medicare payments for those stays. Home county share: the hospital's part of its own county's reported Medicare cases. See the <a href="/methodology/#executive">methodology</a>.</p>
+{% endblock %}
+{% block scripts %}<script src="/static/site.js?v={{ asset_v }}" defer></script>{% endblock %}

@@ -2,6 +2,7 @@
 {% block main %}
 <h1>Download the data</h1>
 <p>Every table behind this site, free to reuse. Files are rebuilt with each data load (data loaded {{ stamp.loaded }}). Please credit the Centers for Medicare &amp; Medicaid Services as the source.</p>
+<div class="panel"><h2>Your hospital's data</h2><p>One ZIP file per hospital with its quality measures, finances, benchmark scorecard, prices, market share, owners, services and payment programs.</p><p><a class="btn" href="/downloads/hospital/">Find your hospital and download</a></p></div>
 <h2>CSV files</h2>
 <ul>{% for f, desc in files %}<li><a href="/downloads/{{ f }}">{{ f }}</a>: {{ desc }}</li>{% endfor %}</ul>
 <h2>JSON API</h2>

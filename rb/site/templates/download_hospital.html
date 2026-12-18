@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block main %}
+<nav class="crumbs" aria-label="Breadcrumb"><a href="/">{{ site.state_name }}</a> › <a href="/downloads/">Data</a> › Your hospital's data</nav>
+<h1>Download your hospital's data</h1>
+<p>Find your hospital and download everything this site holds about it in one ZIP file. Each file is a CSV that opens directly in Excel, Google Sheets or any analytics tool. Data loaded {{ stamp.loaded }}.</p>
+<div class="panel"><h2>What is in each download</h2><ul class="cols">
+{% for f, d in contents %}<li><strong>{{ f }}</strong>: {{ d }}</li>{% endfor %}
+</ul></div>
+<form class="filters" id="tfilter" hidden role="search" onsubmit="return false">
+<label for="tf-q">Find your hospital</label> <input id="tf-q" type="search" data-filter-table="hosp" placeholder="Hospital name, city or county" autocomplete="off">
+<span id="tf-count" aria-live="polite"></span>
+</form>
+<div class="tscroll"><table class="list sortable" id="hosp"><thead><tr>
+<th scope="col"><button type="button" data-sort="0">Hospital</button></th><th scope="col"><button type="button" data-sort="1">City</button></th><th scope="col"><button type="button" data-sort="2">County</button></th>
+<th scope="col">Download</th><th scope="col">Report</th></tr></thead><tbody>
+{% for h in hs %}<tr data-search="{{ (h.name ~ ' ' ~ h.city ~ ' ' ~ h.county ~ ' ' ~ h.facility_id)|lower }}"><td><a href="{{ h.url_path }}">{{ h.name|title }}</a></td><td>{{ h.city|title }}</td><td>{{ h.county|title }}</td><td><a class="btn" href="/downloads/hospital/{{ h.facility_id }}.zip" download>ZIP</a> <a href="/api/v1/hospitals/{{ h.facility_id }}.json">JSON</a></td><td><a href="{{ h.url_path }}report/">Benchmark report</a></td></tr>{% endfor %}
+</tbody></table></div>
+<p class="note">All data is public Medicare data. Files for every hospital together are on the <a href="/downloads/">data page</a>.</p>
+{% endblock %}
+{% block scripts %}<script src="/static/site.js?v={{ asset_v }}" defer></script>{% endblock %}

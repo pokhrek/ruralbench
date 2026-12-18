@@ -12,7 +12,7 @@
   {% if h.rural_urban %}<li>{{ h.rural_urban }}</li>{% endif %}
 </ul>
 {% if h.nearest_er_miles is not none and nearest %}<p class="note">Nearest other hospital with an emergency department: <a href="{{ nearest.url_path }}">{{ nearest.name|title }}</a>, about {{ h.nearest_er_miles|fmt }} miles away in a straight line (<a href="/map/">map</a>).</p>{% endif %}
-<p class="actions"><a class="btn" href="{{ h.url_path }}report/">Printable benchmark report</a> <a class="btn" href="/compare/?ids={{ h.facility_id }}">Compare</a></p>
+<p class="actions"><a class="btn" href="{{ h.url_path }}report/">Printable benchmark report</a> <a class="btn ghost" href="/downloads/hospital/{{ h.facility_id }}.zip" download>Download this hospital's data</a> <a class="btn ghost" href="/compare/?ids={{ h.facility_id }}">Compare</a></p>
 <p class="stamp-top">Data loaded {{ stamp.loaded }} · CMS release {{ stamp.release }}</p>
 <h2 class="vh">At a glance</h2>
 <section class="tiles">

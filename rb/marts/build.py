@@ -543,8 +543,15 @@ def build_marts(store: Store, settings: Settings, run: dict | None = None) -> di
         row["x"], row["y"] = project(counties_geo, row["lat"], row["lon"]) if row["lat"] is not None else (None, None)
     store.write("mart.county_context", ctx)
     from rb.marts.extra import build_extra
-    extra = build_extra(store, summary, finance, hm_rows, counties_geo, zips)
+    extra = build_extra(store, summary, inpatient, hm_rows, counties_geo, zips)
     extra["svc_year"] = years.get("hosp-svc-area")
+    from rb.marts.extra import build_analytics
+    extra["analytics"], extra["county_hhi"] = build_analytics(summary, hosp_drg, extra["hospital_apc"],
+                                                              extra["county_market"], hm_rows)
+    for row in summary:
+        a = extra["analytics"].get(row["facility_id"]) or {}
+        row.update(ip_price_index=a.get("ip_index"), op_price_index=a.get("op_index"), charge_markup=a.get("markup"),
+                   home_county_share=a.get("home_share"))
     extra["op_year"] = years.get("mup-out-apc")
     return {**extra, "runs": store.read("ops.load_run"), "county_context": ctx, "change_log": change_log, "ctx_latest": ctx_latest, "ctx_trend": ctx_trend, "ctx_year": latest_year,
             "map": {"width": counties_geo["width"], "height": counties_geo["height"], "counties": map_counties},

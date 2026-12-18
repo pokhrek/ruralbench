@@ -16,10 +16,11 @@ from rb.marts.build import DOMAINS, FIN_METRICS, HEADLINE
 from rb.site import charts
 from rb.site.pages import PAGES
 from rb.site.keywords import drg_keywords
+from rb.common.parse import slugify
 
 HERE = Path(__file__).resolve().parent
 FIXED_PAGES = ["/", "/hospitals/", "/rural/", "/measures/", "/compare/", "/counties/", "/cities/", "/finance/", "/drg/",
-               "/systems/", "/outpatient/", "/price-transparency/"] + \
+               "/systems/", "/outpatient/", "/price-transparency/", "/executive/", "/downloads/hospital/"] + \
     [f"/{k}/" for k in PAGES]
 
 
@@ -60,7 +61,7 @@ def env() -> Environment:
     e.filters["fmt"] = charts.fmt
     e.filters["d_short"] = _d_short
     e.filters["money"] = charts.money
-    e.globals.update(bar=charts.compare_bar, dist=charts.distribution, stars=charts.stars, trendchart=charts.trend)
+    e.globals.update(scatter=charts.scatter, bar=charts.compare_bar, dist=charts.distribution, stars=charts.stars, trendchart=charts.trend)
     return e
 
 
@@ -155,7 +156,9 @@ def render_site(marts: dict, settings: Settings) -> Site:
         put(h["url_path"] + "report/", "report.html", f"{h['name'].title()} benchmark report | {settings.site_name}",
             f"Benchmark report for {h['name'].title()}: quality, finances, Medicare payment programs and market against peer hospitals.",
             h=h, card=cardrows, notes=notes, peer_n=peer_med.get(h.get("peer_group"), {}).get("_n", 0),
-            drgs=drgs, home_mkt=cmkt.get((h.get("county") or "").upper()), **xh)
+            drgs=drgs, home_mkt=cmkt.get((h.get("county") or "").upper()),
+            ana=marts.get("analytics", {}).get(fid) or {"ip_index": None, "op_index": None, "markup": None, "home_share": None,
+                                                     "county_hhi": None, "pi": None, "competitors": []}, **xh)
         site.files[f"/data/hospital/{h['facility_id']}.json"] = json.dumps({
             "id": h["facility_id"], "name": h["name"].title(), "url": h["url_path"],
             "overall_rating": h["overall_rating_num"],
@@ -400,6 +403,104 @@ def render_site(marts: dict, settings: Settings) -> Site:
         "endpoints": ["/api/v1/hospitals.json", "/api/v1/hospitals/{facility_id}.json", "/api/v1/measures.json",
                       "/api/v1/drg.json", "/api/v1/outpatient.json", "/api/v1/systems.json"],
         "csv": [f"/downloads/{f}" for f, *_ in files], "licence": "Source data: CMS, public domain."}, indent=1).encode()
+
+    # ---- per-hospital data downloads (ZIP of CSVs)
+    import zipfile as _zip
+    ana = marts.get("analytics", {})
+    contents = [("hospital.csv", "name, address, type, ownership, ratings, peer group, price index and market share"),
+                ("measures.csv", "every published quality measure with Texas and national values"),
+                ("finances.csv", "latest cost report figures and ratios"),
+                ("finance_trend.csv", "operating margin and revenue by fiscal year"),
+                ("benchmark.csv", "the scorecard against peer-group and Texas medians"),
+                ("inpatient_drg.csv", "Medicare stays and payments by diagnosis group"),
+                ("outpatient.csv", "Medicare outpatient services and payments"),
+                ("service_area.csv", "Medicare patients by county of residence and market share"),
+                ("owners.csv", "organizational owners and operators"),
+                ("services_staffing.csv", "services offered, beds, operating rooms and staff"),
+                ("payment_programs.csv", "readmissions, hospital-acquired condition and value-based purchasing exposure"),
+                ("price_transparency.csv", "CMS price transparency actions")]
+
+    def csv_bom(rows, cols):
+        return b"\xef\xbb\xbf" + to_csv(rows, cols)
+
+    for h in summary:
+        fid = h["facility_id"]
+        fin = fin_by.get(fid) or {}
+        cardrows, _ = rep.card(h, fin, peer_med.get(h.get("peer_group"), {}), tx_med)
+        o = own_by.get(fid) or empty_own
+        p_ = pos_by.get(fid)
+        pen = pen_by.get(fid) or empty_pen
+        mk = mkt_by.get(fid) or {}
+        hrow = {**{k: h.get(k) for k in hcols}, **{k: (ana.get(fid) or {}).get(k) for k in ("ip_index", "op_index", "markup", "pi", "county_hhi")}}
+        files_ = {
+            "hospital.csv": csv_bom([hrow], list(hrow)),
+            "measures.csv": csv_bom(by_fac[fid], mcols),
+            "finances.csv": csv_bom([fin] if fin else [], fcols),
+            "finance_trend.csv": csv_bom(marts.get("finance_trend", {}).get(fid, []), ["fy_end", "net_patient_revenue", "operating_margin", "beds", "uncompensated_care_cost"]),
+            "benchmark.csv": csv_bom([{"group": g, **r} for g, rs in cardrows for r in rs], ["group", "label", "v", "peer", "tx", "verdict"]),
+            "inpatient_drg.csv": csv_bom(drg_by.get(fid, []), dcols),
+            "outpatient.csv": csv_bom(apc_by.get(fid, []), ocols),
+            "service_area.csv": csv_bom(mk.get("counties", []) + [dict(z, county=z["county"], kind="zip") for z in mk.get("zips", [])],
+                                        ["county", "zip", "cases", "pct_of_hospital", "share", "pct"]),
+            "owners.csv": csv_bom(o.get("owners", []), ["name", "dba", "role", "pct", "since", "types", "city", "state"]),
+            "services_staffing.csv": csv_bom([p_] if p_ else [], [k for k in (p_ or {}) if k not in ("row_hash", "last_changed_run_id", "last_changed_at")]),
+            "payment_programs.csv": csv_bom([{**pen, "hrrp_over": "; ".join(f"{n} {v:.3f}" for n, v in pen["hrrp_over"])}],
+                                            ["base", "hac", "hac_penalty", "hrrp_count", "hrrp_over", "hrrp_cap", "vbp", "vbp_withhold"]),
+            "price_transparency.csv": csv_bom(hpt_by.get(fid, []), ["action_date", "action", "hosp_name", "address", "city", "case_id"]),
+        }
+        buf = _io.BytesIO()
+        with _zip.ZipFile(buf, "w", _zip.ZIP_DEFLATED) as z:
+            for name, data in files_.items():
+                zi = _zip.ZipInfo(f"{fid}/{name}", date_time=(2020, 1, 1, 0, 0, 0))
+                zi.compress_type = _zip.ZIP_DEFLATED
+                z.writestr(zi, data)
+            z.writestr(_zip.ZipInfo(f"{fid}/README.txt", date_time=(2020, 1, 1, 0, 0, 0)),
+                       (f"{h['name'].title()} (CMS facility ID {fid})\nSource: public CMS data, compiled by {settings.site_name}, "
+                        f"data loaded {stamp['loaded']}.\nFiles:\n" + "\n".join(f"  {f}: {d}" for f, d in contents) +
+                        f"\nMethodology: {sinfo['url']}/methodology/\n").encode())
+        site.files[f"/downloads/hospital/{fid}.zip"] = buf.getvalue()
+    put("/downloads/hospital/", "download_hospital.html", f"Download your hospital's data | {settings.site_name}",
+        f"Download all public Medicare data for any {settings.state_name} hospital as CSV files.",
+        hs=summary, contents=contents)
+
+    # ---- executive analytics
+    import statistics as _st
+    med = lambda xs: (_st.median([x for x in xs if x is not None]) if any(x is not None for x in xs) else None)
+    fins_ = marts.get("finance", [])
+    margins = [f["operating_margin"] for f in fins_ if f.get("operating_margin") is not None]
+    rec = [h.get("recommend_pct") for h in summary]
+    rural = lambda h: "r" if (h.get("rural_urban") == "Rural" or h["critical_access"]) else "u"
+    hac_list = sorted([(hs_by_id[f], p_["hac_penalty"]) for f, p_ in pen_by.items() if p_.get("hac_penalty")], key=lambda t: -t[1])
+    peers = []
+    for g in sorted({h["peer_group"] for h in summary if h.get("peer_group")}):
+        hs_ = [h for h in summary if h.get("peer_group") == g]
+        ms = [h.get("operating_margin") for h in hs_ if h.get("operating_margin") is not None]
+        peers.append({"name": g, "n": len(hs_), "margin": med(ms), "neg": 100 * sum(1 for m in ms if m < 0) / len(ms) if ms else None,
+                      "occ": med([(fin_by.get(h["facility_id"]) or {}).get("occupancy_pct") for h in hs_]),
+                      "index": med([h.get("ip_price_index") for h in hs_]), "markup": med([h.get("charge_markup") for h in hs_])})
+    chhi = marts.get("county_hhi", {})
+    hosp_counties = {(h.get("county") or "").upper() for h in summary}
+    hhi_top = sorted([(c, v) for c, v in chhi.items() if v["cases"] >= 500 and c != "OUTSIDE TEXAS"], key=lambda kv: -kv[1]["hhi"])[:10]
+    # only counties whose own hospitals appear in the service-area file (small hospitals are often fully masked)
+    reported = {(hs_by_id[f].get("county") or "").upper() for f in mkt_by}
+    leak = sorted([(c, dict(v, slug=slugify(c))) for c, v in chhi.items()
+                   if c in reported and v["cases"] >= 200 and v["stay_pct"] is not None],
+                  key=lambda kv: kv[1]["stay_pct"])[:10]
+    pis = [a.get("pi") for a in ana.values() if a.get("pi")]
+    k = {"hospitals": len(summary), "median_margin": med(margins), "neg_pct": 100 * sum(1 for m in margins if m < 0) / len(margins) if margins else None,
+         "npr": sum(f.get("net_patient_revenue") or 0 for f in fins_), "uncomp": sum(f.get("uncompensated_care_cost") or 0 for f in fins_),
+         "hac_n": sum(1 for p_ in pen_by.values() if p_.get("hac") == "Yes"), "hac_total": sum(v for _, v in hac_list),
+         "hrrp_n": sum(1 for p_ in pen_by.values() if p_.get("hrrp_over")), "at_stake": sum(p_.get("at_stake") or 0 for p_ in pen_by.values()),
+         "median_recommend": med(rec), "pi_yes": sum(1 for p in pis if p == "Yes"), "pi_n": len(pis),
+         "unrated": sum(1 for h in summary if h["overall_rating_num"] is None), "median_measures": med([h["measures_published"] for h in summary]),
+         "hpt_hosp": len(hpt_by)}
+    put("/executive/", "executive.html", f"Executive analytics for {settings.state_name} hospitals | {settings.site_name}",
+        f"Finance, Medicare price, payment-program, market and informatics analytics for {settings.state_name} hospital leaders.",
+        k=k, peers=peers, hac_top=hac_list[:10], systems=marts.get("systems", []), hhi_top=hhi_top, leak=leak,
+        hpt_types=_Counter(a["action"] for a in marts.get("hpt_all", [])).most_common(),
+        value_pts=[(h.get("ip_price_index"), h.get("recommend_pct"), h["name"].title(), rural(h), h["url_path"]) for h in summary],
+        fin_pts=[((fin_by.get(h["facility_id"]) or {}).get("occupancy_pct"), h.get("operating_margin"), h["name"].title(), rural(h), h["url_path"]) for h in summary],
+        screener=sorted(summary, key=lambda h: h["name"]), svc_year=marts.get("svc_year"))
 
     runs = [r for r in marts.get("runs", []) if r.get("status") in ("success", "partial")][-10:][::-1]
     changes = list(reversed(marts.get("change_log", [])))[:300]

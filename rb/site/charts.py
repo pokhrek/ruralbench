@@ -113,3 +113,44 @@ def trend(points: list[tuple[str, float | None]], unit: str = "", width: int = 3
                    f'<text x="{x+(bw-6)/2:.1f}" y="{height-1}" text-anchor="middle" class="val">{escape(fmt(v, unit))}</text>')
     out.append("</svg>")
     return Markup("".join(out))
+
+
+def scatter(points, xlabel: str, ylabel: str, xfmt: str = "", yfmt: str = "", width: int = 760, height: int = 420,
+            xref=None, yref=None, legend=(("Urban", "u"), ("Rural", "r"))) -> Markup:
+    """Dots: (x, y, label, cls, url). Reference lines at xref/yref split the plot into quadrants.
+    Each dot is a link with a tooltip (SVG title)."""
+    from markupsafe import escape
+    pts = [p for p in points if p[0] is not None and p[1] is not None]
+    if not pts:
+        return Markup("")
+    xs, ys = sorted(p[0] for p in pts), sorted(p[1] for p in pts)
+    lo = lambda v: v[int(len(v) * 0.04)]
+    hi = lambda v: v[min(len(v) - 1, int(len(v) * 0.96))]
+    x0, x1, y0, y1 = lo(xs), hi(xs), lo(ys), hi(ys)
+    if x1 == x0: x1 = x0 + 1
+    if y1 == y0: y1 = y0 + 1
+    L, R, T, B = 56, 16, 14, 44
+    W, H = width - L - R, height - T - B
+    sx = lambda v: L + (min(max(v, x0), x1) - x0) / (x1 - x0) * W
+    sy = lambda v: T + H - (min(max(v, y0), y1) - y0) / (y1 - y0) * H
+    f = lambda v, u: fmt(v, u) if u else (f"{v:.2f}" if abs(v) < 10 else f"{v:,.0f}")
+    out = [f'<svg class="scatter" viewBox="0 0 {width} {height}" role="img" aria-label="{escape(ylabel)} against {escape(xlabel)}">']
+    for i in range(5):
+        gy = y0 + (y1 - y0) * i / 4
+        out.append(f'<line class="grid" x1="{L}" x2="{L+W}" y1="{sy(gy):.1f}" y2="{sy(gy):.1f}"/>'
+                   f'<text class="ax" x="{L-6}" y="{sy(gy)+4:.1f}" text-anchor="end">{escape(f(gy, yfmt))}</text>')
+        gx = x0 + (x1 - x0) * i / 4
+        out.append(f'<text class="ax" x="{sx(gx):.1f}" y="{T+H+16}" text-anchor="middle">{escape(f(gx, xfmt))}</text>')
+    if xref is not None and x0 < xref < x1:
+        out.append(f'<line class="ref" x1="{sx(xref):.1f}" x2="{sx(xref):.1f}" y1="{T}" y2="{T+H}"/>')
+    if yref is not None and y0 < yref < y1:
+        out.append(f'<line class="ref" x1="{L}" x2="{L+W}" y1="{sy(yref):.1f}" y2="{sy(yref):.1f}"/>')
+    out.append(f'<text class="axl" x="{L+W/2}" y="{height-6}" text-anchor="middle">{escape(xlabel)}</text>'
+               f'<text class="axl" transform="translate(14 {T+H/2}) rotate(-90)" text-anchor="middle">{escape(ylabel)}</text>')
+    for x, y, label, cls, url in pts:
+        tip = f"{label}: {xlabel} {f(x, xfmt)}, {ylabel} {f(y, yfmt)}"
+        out.append(f'<a href="{escape(url)}"><circle class="dot {cls}" cx="{sx(x):.1f}" cy="{sy(y):.1f}" r="4.5">'
+                   f'<title>{escape(tip)}</title></circle></a>')
+    out.append("</svg>")
+    leg = "".join(f'<span class="lg"><i class="dot-key {c}"></i>{escape(n)}</span>' for n, c in legend)
+    return Markup(f'<figure class="chart">{"".join(out)}<figcaption class="legend">{leg}</figcaption></figure>')

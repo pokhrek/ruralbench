@@ -74,7 +74,7 @@ def _attr(m: re.Match) -> str:
 
 def _href(m: re.Match) -> str:
     attr, url = m.group(1), m.group(2)
-    if url.startswith(SHARED) or url.startswith("//") or re.search(r"\.(csv|json|xml|txt|png|svg)(\?|#|$)", url):
+    if url.startswith(SHARED) or url.startswith("//") or re.search(r"\.(csv|json|xml|txt|png|svg|zip)(\?|#|$)", url):
         return m.group(0)
     return f'{attr}="{es_path(url)}"'
 

@@ -35,9 +35,9 @@
 {% else %}<p class="na">No reported Medicare service-area data for this hospital.</p>{% endif %}
 </section>
 <section id="penalties"><h2>Medicare payment programs</h2>
-<p class="note">Medicare adjusts inpatient payments for readmissions (up to 3% cut), hospital-acquired conditions (1% cut for the worst quarter of hospitals) and value-based purchasing (2% withheld and earned back by performance). Dollar figures are estimates: the percentage applied to the base Medicare DRG payments in the hospital's latest cost report. <a href="/methodology/#penalties">How this is estimated</a>.</p>
+<p class="note">Medicare adjusts inpatient payments for readmissions (up to 3% cut), hospital-acquired conditions (1% cut for the worst quarter of hospitals) and value-based purchasing (2% withheld and earned back by performance). Dollar figures are estimates: the percentage applied to the hospital's Medicare inpatient payments in the latest Medicare utilization file. <a href="/methodology/#penalties">How this is estimated</a>.</p>
 <section class="tiles">
-  <div class="tile"><span class="k">{{ pen.base|money }}</span><span class="l">Base Medicare DRG payments (cost report)</span></div>
+  <div class="tile"><span class="k">{{ pen.base|money }}</span><span class="l">Medicare inpatient payments</span></div>
   <div class="tile"><span class="k">{{ pen.hac or 'Not available' }}</span><span class="l">Hospital-acquired condition payment cut</span>{% if pen.hac_penalty %}<span class="cmp">About {{ pen.hac_penalty|money }} a year</span>{% endif %}</div>
   <div class="tile"><span class="k">{{ pen.hrrp_over|length }} / {{ pen.hrrp_count }}</span><span class="l">Conditions with more readmissions than expected</span>{% if pen.hrrp_cap %}<span class="cmp">Cut capped at {{ pen.hrrp_cap|money }}</span>{% endif %}</div>
   <div class="tile"><span class="k">{{ pen.vbp|fmt }}</span><span class="l">Value-based purchasing score (out of 100)</span>{% if pen.vbp_withhold %}<span class="cmp">{{ pen.vbp_withhold|money }} withheld to earn back</span>{% endif %}</div>

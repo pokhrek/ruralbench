@@ -245,8 +245,10 @@ def build_hpt(store, summary):
 
 
 # ---------------------------------------------------------------- penalties
-def build_penalties(summary, finance, hm_rows):
-    fin = {f["facility_id"]: f for f in finance}
+def build_penalties(summary, inpatient, hm_rows):
+    """Program percentages applied to the hospital's Medicare fee-for-service inpatient payments
+    (Medicare Inpatient Hospitals by Provider). Cost-report DRG amounts are blank for Texas."""
+    inp = {r["facility_id"]: r for r in inpatient}
     ms = defaultdict(dict)
     for r in hm_rows:
         if r["measure_id"] in ("HAC_PAYMENT_REDUCTION", "VBP_TPS") or r["measure_id"].endswith("_HRRP"):
@@ -254,7 +256,7 @@ def build_penalties(summary, finance, hm_rows):
     per = {}
     for h in summary:
         fid = h["facility_id"]
-        base = (fin.get(fid) or {}).get("drg_amounts")
+        base = (inp.get(fid) or {}).get("medicare_payment")
         base = base if base and base > 0 else None
         m = ms.get(fid, {})
         hac = (m.get("HAC_PAYMENT_REDUCTION") or {}).get("value_text")
@@ -268,14 +270,14 @@ def build_penalties(summary, finance, hm_rows):
     return per
 
 
-def build_extra(store, summary, finance, hm_rows, counties_geo, zips):
+def build_extra(store, summary, inpatient, hm_rows, counties_geo, zips):
     ownership, systems, sales = build_ownership(store, summary)
     zc = zip_to_county(counties_geo, zips)
     market, county_market = build_market(store, summary, zc)
     apc_summary, hosp_apc = build_outpatient(store, summary)
     pos = {r["facility_id"]: r for r in store.read("core.hospital_pos")}
     hpt, hpt_all = build_hpt(store, summary)
-    penalties = build_penalties(summary, finance, hm_rows)
+    penalties = build_penalties(summary, inpatient, hm_rows)
     store.write("mart.health_system", [{k: v for k, v in s.items() if k not in ("aka",)} | {"facility_ids": ",".join(s["facility_ids"])}
                                        for s in systems])
     store.write("mart.hospital_apc", hosp_apc)
@@ -285,3 +287,43 @@ def build_extra(store, summary, finance, hm_rows, counties_geo, zips):
     return {"ownership": ownership, "systems": systems, "sales": sales, "market": market, "county_market": county_market,
             "apc_summary": apc_summary, "hospital_apc": hosp_apc, "pos": pos, "hpt": hpt, "hpt_all": hpt_all,
             "penalties": penalties}
+
+
+# ---------------------------------------------------------------- executive analytics
+def _index(rows, vol, pay, med):
+    if len([r for r in rows if r.get(pay) and r.get(med)]) < 3:
+        return None  # too few services to compare fairly
+    num = sum((r.get(vol) or 0) * (r.get(pay) or 0) for r in rows if r.get(pay) and r.get(med))
+    den = sum((r.get(vol) or 0) * (r.get(med) or 0) for r in rows if r.get(pay) and r.get(med))
+    return round(num / den, 3) if den else None
+
+
+def build_analytics(summary, hosp_drg, hosp_apc, county_market, hm_rows):
+    """Medicare price indexes (volume-weighted payment against the Texas median for the same services),
+    charge-to-payment ratios, county market concentration and each hospital's local competitors."""
+    drg, apc = defaultdict(list), defaultdict(list)
+    for r in hosp_drg:
+        drg[r["facility_id"]].append(r)
+    for r in hosp_apc:
+        apc[r["facility_id"]].append(r)
+    pi = {r["facility_id"]: r["value_text"] for r in hm_rows if r["measure_id"] == "PI_MEETS"}
+    county = {}
+    for c, m in county_market.items():
+        shares = [h["share"] for h in m["hospitals"]]
+        county[c] = {"hhi": round(sum(s * s for s in shares)), "top_share": shares[0] if shares else None,
+                     "cases": m["cases"], "stay_pct": m["stay_pct"]}
+    per = {}
+    for h in summary:
+        fid = h["facility_id"]
+        d, a = drg.get(fid, []), apc.get(fid, [])
+        charges = sum((r.get("discharges") or 0) * (r.get("avg_charges") or 0) for r in d)
+        pays = sum((r.get("discharges") or 0) * (r.get("avg_medicare_payment") or 0) for r in d)
+        cm = county_market.get((h.get("county") or "").upper()) or {}
+        comp = [x for x in cm.get("hospitals", []) if x["h"]["facility_id"] != fid][:5]
+        mine = next((x["share"] for x in cm.get("hospitals", []) if x["h"]["facility_id"] == fid), None)
+        per[fid] = {"ip_index": _index(d, "discharges", "avg_medicare_payment", "tx_median_medicare_payment"),
+                    "op_index": _index(a, "services", "avg_medicare_payment", "tx_median_medicare_payment"),
+                    "markup": round(charges / pays, 2) if pays else None, "pi": pi.get(fid),
+                    "home_share": mine, "competitors": comp,
+                    "county_hhi": (county.get((h.get("county") or "").upper()) or {}).get("hhi")}
+    return per, county
