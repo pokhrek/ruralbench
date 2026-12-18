@@ -258,7 +258,7 @@ ES.update({
         "Por ejemplo: ¿Qué hospitales cerca de Lubbock tienen el pago de Medicare más bajo por un reemplazo de rodilla?",
     "Try:": "Pruebe:",
     "Cheapest hospitals for heart failure care in Houston": "Hospitales más económicos para insuficiencia cardíaca en Houston",
-    "Which rural hospitals in West Texas have 4 or 5 stars?": "¿Qué hospitales rurales del oeste de Texas tienen 4 o 5 estrellas?",
+    "Which rural hospitals have 5 stars?": "¿Qué hospitales rurales tienen 5 estrellas?",
     "How far is the nearest emergency room from Alpine?": "¿A qué distancia está la sala de emergencias más cercana de Alpine?",
     "Questions are answered by Google Gemini using this site's public data. Google may use questions to improve its products, so please don't include names, health details or anything personal. Answers can be wrong: check the linked pages, and talk to your doctor and insurer before choosing care. This is information, not medical advice.":
         "Las preguntas las responde Google Gemini con los datos públicos de este sitio. Google puede usar las preguntas para mejorar sus productos, así que no incluya nombres, datos de salud ni nada personal. Las respuestas pueden tener errores: revise las páginas enlazadas y hable con su médico y su seguro antes de elegir atención. Esto es información, no consejo médico.",
