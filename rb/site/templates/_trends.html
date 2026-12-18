@@ -1,0 +1,36 @@
+<section id="trends"><h2>Trends and earlier periods</h2>
+{% if span.quality_releases %}<p class="note">Quality results by collection period from CMS's quarterly releases since {{ span.quality_releases[0]|d_short }}, and Medicare volumes and payments by calendar year. The dashed line is the {{ site.state_name }} hospital average for the same release.</p>{% endif %}
+{% if spark %}<div class="trend-grid">
+{% for s in spark %}{% set first = s.points[0] %}{% set last = s.points[-1] %}
+<div class="trend-card"><h4>{% if s.measure_id == "STAR_OVERALL" %}{{ s.plain_name }}{% else %}<a href="/measure/{{ s.measure_id|lower }}/">{{ s.plain_name }}</a>{% endif %}</h4>
+<div><span class="now">{{ last.v|fmt(s.unit) }}</span> <span class="sub">{% if last.pe %}{{ last.ps|d_short }} to {{ last.pe|d_short }}{% else %}{{ last.release|d_short }} release{% endif %}</span></div>
+<div class="sub">{% if first.pe %}{{ first.pe|d_short }}{% else %}{{ first.release|d_short }}{% endif %}: {{ first.v|fmt(s.unit) }}{% if s.higher_is_better is true %} · Higher is better{% elif s.higher_is_better is false %} · Lower is better{% endif %}</div>
+{{ linechart(s.chart, s.unit, ref_label=site.state_name ~ ' average') }}
+</div>{% endfor %}
+</div>{% endif %}
+{% if hist_rows %}
+<h3 id="compare-release">Compare with an earlier CMS release</h3>
+<div class="relpick"><label for="rel-pick">Show values as published in</label>
+<select id="rel-pick" data-fid="{{ h.facility_id }}" data-current="{{ releases|length - 1 }}">
+{% for i in range(releases|length - 2, -1, -1) %}<option value="{{ i }}"{% if i == default_rel %} selected{% endif %}>{{ releases[i]|d_short }} release</option>{% endfor %}
+</select></div>
+<details class="periods-box"><summary>Show all {{ hist_rows|length }} measures side by side</summary>
+<div class="tscroll"><table class="measures" id="rel-table"><thead><tr><th scope="col">Measure</th><th scope="col">Earlier release</th><th scope="col">Current ({{ releases[-1]|d_short }})</th><th scope="col">Change</th></tr></thead><tbody>
+{% for r in hist_rows %}<tr data-mid="{{ r.measure_id }}" data-unit="{{ r.unit }}" data-hib="{{ 1 if r.higher_is_better is true else (0 if r.higher_is_better is false else '') }}" data-now="{{ r.value_num if r.value_num is not none else '' }}"><th scope="row">{{ r.plain_name }}</th><td class="old">…</td><td>{% if r.unit == 'stars' %}{{ r.value_num|fmt('stars') }}{% else %}{{ r.value_text if r.value_num is none and r.value_text else r.value_num|fmt(r.unit) }}{% endif %}{% if r.period_end %} <span class="period">{{ r.period_start|d_short }} to {{ r.period_end|d_short }}</span>{% endif %}</td><td class="chg-cell"></td></tr>
+{% endfor %}</tbody></table></div></details>
+<p class="note">Values are exactly as CMS published them in the release you pick, with that release's collection period. A change in a measure's definition between releases can also move a value.</p>
+{% endif %}
+{% if util %}
+<h3>Medicare volumes and payments by year</h3>
+<div class="tscroll"><table class="measures"><thead><tr><th scope="col">Year</th><th scope="col">Inpatient discharges</th><th scope="col">Change</th><th scope="col">Medicare inpatient payments</th><th scope="col">Payment per discharge</th><th scope="col">Change</th><th scope="col">Outpatient services</th><th scope="col">Change</th></tr></thead><tbody>
+{% for u in util|reverse %}<tr><th scope="row">{{ u.year }}</th><td>{{ u.discharges|fmt }}</td><td>{{ u.discharges_chg|pct_chg }}</td><td>{{ u.medicare_payment|money }}</td><td>{{ u.pay_per_discharge|money }}</td><td>{{ u.ppd_chg|pct_chg }}</td><td>{{ u.op_services|fmt }}</td><td>{{ u.op_services_chg|pct_chg }}</td></tr>{% endfor %}
+</tbody></table></div>
+<p class="note">Medicare fee-for-service patients only. Change is against the year before. CMS leaves out services with fewer than 11 cases, so small hospitals can show gaps.</p>
+{% endif %}
+{% if fin_years %}
+<h3>Finances by fiscal year</h3>
+<div class="tscroll"><table class="measures"><thead><tr><th scope="col">Fiscal year ending</th><th scope="col">Net patient revenue</th><th scope="col">Change</th><th scope="col">Operating margin</th><th scope="col">Uncompensated care cost</th></tr></thead><tbody>
+{% for f in fin_years|reverse %}<tr><th scope="row">{{ f.fy_end|d_short }}</th><td>{{ f.net_patient_revenue|money }}</td><td>{{ f.npr_chg|pct_chg }}</td><td>{{ f.operating_margin|fmt('percent') }}</td><td>{{ f.uncompensated_care_cost|money }}</td></tr>{% endfor %}
+</tbody></table></div>
+{% endif %}
+</section>

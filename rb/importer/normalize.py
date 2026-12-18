@@ -35,6 +35,9 @@ KEYS = {
     "outpatient_result": ("facility_id", "apc_code"),
     "hospital_pos": ("facility_id",),
     "hpt_enforcement": ("case_id", "action", "action_date"),
+    "inpatient_history": ("facility_id", "source_dataset"),
+    "drg_history": ("facility_id", "drg_code", "source_dataset"),
+    "outpatient_history": ("facility_id", "apc_code", "source_dataset"),
 }
 
 # Medicare CCNs carry the state in their first two characters (Texas: 45, and 67 for newer hospitals).
@@ -558,6 +561,13 @@ def _hpt(cfg, rows):
         "city": _g(r, "City"), "action": _g(r, "Action"), "action_date": parse_date(_g(r, "Date_of_Action"))} for r in rows]}
 
 
+def _hist(fn, src_table, dst_table):
+    """Earlier data years go to their own table, tagged with the dataset id (which maps to the year)."""
+    def run(cfg, rows):
+        return {dst_table: [{**r, "source_dataset": cfg.dataset_id} for r in fn(cfg, rows)[src_table]]}
+    return run
+
+
 def filter_state(cfg: DatasetConfig, rows: Iterable[dict], state: str) -> list[dict]:
     if not cfg.state_filter:
         return list(rows)
@@ -583,7 +593,10 @@ def normalize(cfg: DatasetConfig, rows: list[dict], state: str) -> dict[str, lis
     extra = {"hrrp": _hrrp, "hac": _hac, "vbp": _vbp, "pi": _pi, "hcris": _hcris,
              "inpatient_provider": _inp_provider, "hcris_trend": _hcris_trend, "inpatient_drg": _inp_drg,
              "enrollment": _enrollment, "owners": _owners, "chow": _chow, "service_area": _service_area,
-             "outpatient": _outpatient, "pos": _pos, "hpt_enforcement": _hpt}
+             "outpatient": _outpatient, "pos": _pos, "hpt_enforcement": _hpt,
+             "inpatient_provider_hist": _hist(_inp_provider, "inpatient_summary", "inpatient_history"),
+             "inpatient_drg_hist": _hist(_inp_drg, "drg_result", "drg_history"),
+             "outpatient_hist": _hist(_outpatient, "outpatient_result", "outpatient_history")}
     if k == "county_context":
         return _county_context(cfg, rows, state)
     if k in extra:

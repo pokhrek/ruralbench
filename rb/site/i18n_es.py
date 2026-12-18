@@ -600,3 +600,102 @@ PATTERNS.extend([
     (r"^Executive analytics for Texas hospitals \| RuralBench$", r"Análisis ejecutivo de hospitales de Texas | RuralBench"),
     (r"^Executive analytics: Texas hospitals$", r"Análisis ejecutivo: hospitales de Texas"),
 ])
+
+# ---- data periods, history and trends
+ES.update({
+    "Updated quarterly; each measure covers a 12 to 36 month period": "Se actualiza cada trimestre; cada medida cubre un periodo de 12 a 36 meses",
+    "Calendar year, published once a year": "Año calendario, publicado una vez al año",
+    "Snapshot as of the release date": "Situación a la fecha de publicación",
+    "Updated about once a year from the measures in that release": "Se actualiza aproximadamente una vez al año con las medidas de esa publicación",
+    "Each hospital's own fiscal year; filed once a year": "El año fiscal de cada hospital; se presenta una vez al año",
+    "Texas average": "Promedio de Texas", "This hospital": "Este hospital",
+    "Data periods": "Periodos de los datos", "data periods": "periodos de los datos",
+    "What period does this data cover?": "¿Qué periodo cubren estos datos?",
+    "CMS updates hospital quality results every quarter, and each result covers a collection period of 12 to 36 months that ends several months before release. Medicare payments and volumes are published once a year for a full calendar year. CMS publishes no monthly hospital data, so trends on this site are quarter to quarter and year to year.":
+        "CMS actualiza los resultados de calidad de los hospitales cada trimestre, y cada resultado cubre un periodo de recolección de 12 a 36 meses que termina varios meses antes de la publicación. Los pagos y volúmenes de Medicare se publican una vez al año para un año calendario completo. CMS no publica datos mensuales de hospitales, por lo que las tendencias de este sitio son de trimestre a trimestre y de año a año.",
+    "Data": "Datos", "Period covered": "Periodo cubierto", "CMS release": "Publicación de CMS", "How often": "Frecuencia",
+    "Results in this release": "Resultados de esta publicación",
+    "Overall star rating": "Calificación general de estrellas",
+    "Cost reports (finances)": "Informes de costos (finanzas)",
+    "Medicare inpatient stays and DRG prices": "Hospitalizaciones de Medicare y precios por GRD",
+    "Medicare outpatient services": "Servicios ambulatorios de Medicare",
+    "Patient origin (service area)": "Origen de los pacientes (área de servicio)",
+    "County Medicare spending": "Gasto de Medicare por condado",
+    "Services and staffing (Provider of Services)": "Servicios y personal (Provider of Services)",
+    "Enrollment and ownership": "Inscripción y propiedad", "Changes of ownership": "Cambios de propiedad",
+    "Price transparency enforcement": "Cumplimiento de transparencia de precios",
+    "Trends and earlier periods": "Tendencias y periodos anteriores",
+    "Trends and earlier releases": "Tendencias y publicaciones anteriores",
+    "Compare with an earlier CMS release": "Comparar con una publicación anterior de CMS",
+    "Show values as published in": "Mostrar los valores publicados en",
+    "Earlier release": "Publicación anterior", "Change": "Cambio", "Measure": "Medida",
+    "Values are exactly as CMS published them in the release you pick, with that release's collection period. A change in a measure's definition between releases can also move a value.":
+        "Los valores son exactamente los que CMS publicó en la publicación que elija, con el periodo de recolección de esa publicación. Un cambio en la definición de una medida entre publicaciones también puede mover un valor.",
+    "Medicare volumes and payments by year": "Volúmenes y pagos de Medicare por año",
+    "Year": "Año", "Inpatient discharges": "Altas hospitalarias", "Medicare inpatient payments": "Pagos de hospitalización de Medicare",
+    "Payment per discharge": "Pago por alta", "Outpatient services": "Servicios ambulatorios", "Outpatient payments": "Pagos ambulatorios",
+    "Median payment per discharge": "Pago mediano por alta",
+    "Medicare fee-for-service patients only. Change is against the year before. CMS leaves out services with fewer than 11 cases, so small hospitals can show gaps.":
+        "Solo pacientes de Medicare de pago por servicio. El cambio es frente al año anterior. CMS omite servicios con menos de 11 casos, por lo que los hospitales pequeños pueden tener huecos.",
+    "Finances by fiscal year": "Finanzas por año fiscal", "Fiscal year ending": "Año fiscal que termina",
+    "Fiscal year ending in": "Año fiscal que termina en", "Hospitals with a cost report": "Hospitales con informe de costos",
+    "Net patient revenue": "Ingresos netos por pacientes", "Operating margin": "Margen operativo",
+    "Uncompensated care cost": "Costo de atención no compensada", "Losing money": "Con pérdidas",
+    "Change from the year before": "Cambio frente al año anterior",
+    "Price and volume by year": "Precio y volumen por año",
+    "Operating margin by fiscal year": "Margen operativo por año fiscal",
+    "Trends": "Tendencias",
+    "Average for star ratings and median for other measures, across Texas hospitals with a published result in each CMS release.":
+        "Promedio para las calificaciones de estrellas y mediana para las demás medidas, entre los hospitales de Texas con un resultado publicado en cada publicación de CMS.",
+    "Each hospital page has the same trends for that hospital and lets you compare its results with any earlier CMS release.":
+        "Cada página de hospital tiene las mismas tendencias para ese hospital y permite comparar sus resultados con cualquier publicación anterior de CMS.",
+    "Medicare fee-for-service patients at the Texas hospitals on this site, by calendar year. Change is against the year before. Outpatient figures add up the services CMS publishes (groups with 11 or more services).":
+        "Pacientes de Medicare de pago por servicio en los hospitales de Texas de este sitio, por año calendario. El cambio es frente al año anterior. Las cifras ambulatorias suman los servicios que publica CMS (grupos con 11 o más servicios).",
+    "Texas hospitals with 11 or more Medicare discharges in this group that year.": "Hospitales de Texas con 11 o más altas de Medicare en este grupo ese año.",
+    "Finance, Medicare price, payment-program, market and informatics analytics for Texas hospital leaders.":
+        "Análisis de finanzas, precios de Medicare, programas de pago, mercado e informática para líderes de hospitales de Texas.",
+    "Data periods and history": "Periodos de los datos e historial",
+    "Data periods and history | RuralBench": "Periodos de los datos e historial | RuralBench",
+    "Every figure on this site comes from public CMS data. This page shows the period each source covers, when CMS released it, and which earlier periods you can compare.":
+        "Cada cifra de este sitio proviene de datos públicos de CMS. Esta página muestra el periodo que cubre cada fuente, cuándo la publicó CMS y qué periodos anteriores puede comparar.",
+    "Which period each figure on this site covers, when CMS released it, and which earlier periods you can compare.":
+        "Qué periodo cubre cada cifra de este sitio, cuándo la publicó CMS y qué periodos anteriores puede comparar.",
+    "Earlier periods you can compare": "Periodos anteriores que puede comparar",
+    "Quality results:": "Resultados de calidad:", "Medicare volumes and payments:": "Volúmenes y pagos de Medicare:",
+    "Finances:": "Finanzas:", "County Medicare spending:": "Gasto de Medicare por condado:",
+    "to see each measure over time or to pick an earlier release and compare it with today's results.":
+        "para ver cada medida a lo largo del tiempo o elegir una publicación anterior y compararla con los resultados actuales.",
+    "several years, on each county page.": "varios años, en la página de cada condado.",
+    "Why there is no month-to-month view": "Por qué no hay una vista mes a mes",
+    "CMS does not publish monthly hospital data. Quality results are released four times a year, and each one covers a rolling period of 12 to 36 months, so two releases in a row often share most of their months. Medicare volumes and payments are released once a year for a full calendar year. This site therefore compares quarter to quarter (release to release) and year to year.":
+        "CMS no publica datos mensuales de hospitales. Los resultados de calidad se publican cuatro veces al año y cada uno cubre un periodo móvil de 12 a 36 meses, por lo que dos publicaciones seguidas suelen compartir la mayoría de sus meses. Los volúmenes y pagos de Medicare se publican una vez al año para un año calendario completo. Por eso este sitio compara de trimestre a trimestre (de publicación a publicación) y de año a año.",
+    "The": "La", "leaders page": "página de líderes",
+    "shows these trends for all Texas hospitals. You can also download": "muestra estas tendencias para todos los hospitales de Texas. También puede descargar",
+    "Medicare volumes and payments by year": "Volúmenes y pagos de Medicare por año",
+    "DRG prices by year": "Precios por GRD por año",
+    "and each hospital's quarterly history in its": "y el historial trimestral de cada hospital en su",
+    "data download": "descarga de datos", "Hospitals": "Hospitales",
+})
+PATTERNS.extend([
+    (r"^Show all (\d+) measures side by side$", r"Mostrar las \1 medidas lado a lado"),
+    (r"^As of (.+)$", lambda m, tr: "Al " + tr(m.group(1))),
+    (r"^(.+) release$", lambda m, tr: "Publicación de " + tr(m.group(1))),
+    (r"^Current \((.+)\)$", lambda m, tr: "Actual (" + tr(m.group(1)) + ")"),
+    (r"^(.+?): (.+?)( · Higher is better| · Lower is better)?( · ([\d.]+)% with 4 or 5 stars)?$",
+     lambda m, tr: tr(m.group(1)) + ": " + tr(m.group(2))
+     + ({" · Higher is better": " · Más alto es mejor", " · Lower is better": " · Más bajo es mejor"}.get(m.group(3) or "", ""))
+     + (f" · {m.group(5)}% con 4 o 5 estrellas" if m.group(4) else "")),
+    (r"^Earlier periods: quality results from every quarterly release since (.+), Medicare payments and volumes for (\d{4}) to (\d{4}), and cost reports for fiscal years (\d{4}) to (\d{4})\. See$",
+     lambda m, tr: f"Periodos anteriores: resultados de calidad de cada publicación trimestral desde {tr(m.group(1))}, pagos y volúmenes de Medicare de {m.group(2)} a {m.group(3)}, e informes de costos de los años fiscales {m.group(4)} a {m.group(5)}. Vea"),
+    (r"^Quality results by collection period from CMS's quarterly releases since (.+), and Medicare volumes and payments by calendar year\. The dashed line is the Texas hospital average for the same release\.$",
+     lambda m, tr: f"Resultados de calidad por periodo de recolección de las publicaciones trimestrales de CMS desde {tr(m.group(1))}, y volúmenes y pagos de Medicare por año calendario. La línea discontinua es el promedio de los hospitales de Texas en la misma publicación."),
+    (r"^Quality across Texas hospitals, by quarterly release$", "Calidad en los hospitales de Texas, por publicación trimestral"),
+    (r"^Trends: Texas over time$", "Tendencias: Texas a lo largo del tiempo"),
+    (r"^(\d+) quarterly CMS releases, from (.+) (?:to|a) (.+)\. On each hospital page, open$",
+     lambda m, tr: f"{m.group(1)} publicaciones trimestrales de CMS, de {tr(m.group(2))} a {tr(m.group(3))}. En la página de cada hospital, abra"),
+    (r"^calendar years (\d{4}) to (\d{4}), for each hospital and for each diagnosis group \(DRG pages show the Texas median price by year\)\.$",
+     r"años calendario \1 a \2, para cada hospital y cada grupo de diagnóstico (las páginas de GRD muestran el precio mediano de Texas por año)."),
+    (r"^cost reports for fiscal years (\d{4}) to (\d{4})\.$", r"informes de costos de los años fiscales \1 a \2."),
+    (r"^(.+) to (.+): (.+) · Texas average (.+)$", lambda m, tr: f"{tr(m.group(1))} a {tr(m.group(2))}: {tr(m.group(3))} · promedio de Texas {tr(m.group(4))}"),
+    (r"^(.+) release: (.+) · Texas average (.+)$", lambda m, tr: f"Publicación de {tr(m.group(1))}: {tr(m.group(2))} · promedio de Texas {tr(m.group(3))}"),
+])

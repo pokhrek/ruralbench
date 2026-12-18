@@ -1,4 +1,4 @@
-{% extends "base.html" %}{% from "_macros.html" import measure_table %}
+{% extends "base.html" %}{% from "_macros.html" import measure_table %}{% from "_periods.html" import periods_table with context %}
 {% block head %}<script type="application/ld+json">{{ jsonld }}</script>{% endblock %}
 {% block main %}
 <nav class="crumbs" aria-label="Breadcrumb"><a href="/">{{ site.state_name }}</a> › <a href="/county/{{ h.county_slug }}/">{{ h.county|title }} County</a> › {{ h.name|title }}</nav>
@@ -13,7 +13,8 @@
 </ul>
 {% if h.nearest_er_miles is not none and nearest %}<p class="note">Nearest other hospital with an emergency department: <a href="{{ nearest.url_path }}">{{ nearest.name|title }}</a>, about {{ h.nearest_er_miles|fmt }} miles away in a straight line (<a href="/map/">map</a>).</p>{% endif %}
 <p class="actions"><a class="btn" href="{{ h.url_path }}report/">Printable benchmark report</a> <a class="btn ghost" href="/downloads/hospital/{{ h.facility_id }}.zip" download>Download this hospital's data</a> <a class="btn ghost" href="/compare/?ids={{ h.facility_id }}">Compare</a></p>
-<p class="stamp-top">Data loaded {{ stamp.loaded }} · CMS release {{ stamp.release }}</p>
+<p class="stamp-top">Data loaded {{ stamp.loaded }} · CMS release {{ stamp.release }} · <a href="#trends">Trends and earlier releases</a></p>
+{{ periods_table(periods, fin) }}
 <h2 class="vh">At a glance</h2>
 <section class="tiles">
   <div class="tile"><span class="k">{{ stars(h.overall_rating_num) }}</span><span class="l">Overall star rating{% if h.overall_rating_num is none and fn_overall %}<span class="fn">{{ fn_overall }}</span>{% endif %}</span></div>
@@ -59,14 +60,16 @@
   <div class="tile"><span class="k">{{ inp.avg_risk_score|fmt('ratio') }}</span><span class="l">Average patient risk score</span></div>
 </section>
 {% if drgs %}<h3>Most common diagnosis groups</h3>
-<div class="tscroll"><table class="measures"><thead><tr><th scope="col">Diagnosis group (DRG)</th><th scope="col">Discharges</th><th scope="col">Average Medicare payment</th><th scope="col">{{ site.state_name }} median</th></tr></thead><tbody>
-{% for d in drgs %}<tr><th scope="row"><a href="/drg/{{ d.drg_code }}/">{{ d.drg_desc|capitalize }}</a> <span class="period">DRG {{ d.drg_code }}</span></th><td>{{ d.discharges|fmt }}</td><td>{{ d.avg_medicare_payment|money }}</td><td>{{ d.tx_median_medicare_payment|money }}</td></tr>{% endfor %}
+<div class="tscroll"><table class="measures"><thead><tr><th scope="col">Diagnosis group (DRG)</th><th scope="col">Discharges</th><th scope="col">Average Medicare payment</th><th scope="col">{{ site.state_name }} median</th><th scope="col">Change from the year before</th></tr></thead><tbody>
+{% for d in drgs %}<tr><th scope="row"><a href="/drg/{{ d.drg_code }}/">{{ d.drg_desc|capitalize }}</a> <span class="period">DRG {{ d.drg_code }}</span></th><td>{{ d.discharges|fmt }}</td><td>{{ d.avg_medicare_payment|money }}</td><td>{{ d.tx_median_medicare_payment|money }}</td><td>{{ d.pay_chg|pct_chg }}</td></tr>{% endfor %}
 </tbody></table></div>{% endif %}
 {% else %}<p class="na">No Medicare inpatient volume data for this hospital.</p>{% endif %}
 </section>
 {% include "_hospital_extra.html" %}
+{% include "_trends.html" %}
 <section id="notes"><h2>Notes</h2>
 <p>Each measure shows its collection period. "Not available" means CMS did not publish a value; this site never estimates one. Figures marked <sup>m</sup> are the median of {{ site.state_name }} hospitals because CMS publishes no {{ site.state_name }} figure for that measure (<a href="/methodology/#texas-median">methodology</a>). T and N on each chart mark the {{ site.state_name }} and national values.</p>
 <p>Source: CMS Provider Data Catalog, hospital datasets: {% for s in sources %}<a href="https://data.cms.gov/provider-data/dataset/{{ s }}">{{ s }}</a>{% if not loop.last %}, {% endif %}{% endfor %}. Compare this hospital on <a href="/compare/?ids={{ h.facility_id }}">the compare page</a>. CMS facility ID {{ h.facility_id }}.</p>
 </section>
 {% endblock %}
+{% block scripts %}<script src="/static/site.js?v={{ asset_v }}" defer></script><script src="/static/trends.js?v={{ asset_v }}" defer></script>{% endblock %}

@@ -153,3 +153,27 @@ svg.scatter a:hover .dot,svg.scatter a:focus .dot{r:7;fill-opacity:1}
 .panel{border:1px solid #dde3ea;border-radius:10px;padding:1rem 1.2rem;background:#fff}
 .panel h3{margin-top:0}
 .exec-tabs a{margin-right:1rem;font-weight:600}
+/* trends */
+svg.line{width:100%;height:auto;display:block}
+svg.line .grid{stroke:#e6eaf0;stroke-width:1}
+svg.line .ax{font-size:10px;fill:#5b6573}
+svg.line .ln{fill:none;stroke:#2a6fb0;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+svg.line .ref{fill:none;stroke:#8a94a3;stroke-width:1.5;stroke-dasharray:4 3}
+svg.line .dot{fill:#2a6fb0;stroke:#fff;stroke-width:1.5}
+svg.line .hit{fill:transparent}
+svg.line .pt:hover .dot{r:5}
+.ln-key{display:inline-block;width:18px;height:0;border-top:2px solid #2a6fb0;vertical-align:middle;margin-right:6px}
+.ln-key.ref{border-top:2px dashed #8a94a3}
+.trend-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px;margin:12px 0}
+.trend-card{border:1px solid #e1e5eb;border-radius:8px;padding:10px 12px;background:#fff}
+.trend-card h4{margin:0 0 2px;font-size:.92rem}
+.trend-card .now{font-size:1.15rem;font-weight:700}
+.trend-card .sub{font-size:.8rem;color:#5b6573}
+.trend-card figure{margin:6px 0 0}
+.trend-card .legend{font-size:.75rem}
+.chg.better{color:#1d6b3a}.chg.worse{color:#a1321b}.chg.same{color:#5b6573}
+.periods td,.periods th{font-size:.9rem}
+details.periods-box{border:1px solid #e1e5eb;border-radius:8px;padding:8px 12px;margin:10px 0;background:#f8fafc}
+details.periods-box summary{cursor:pointer;font-weight:600}
+.relpick{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:8px 0}
+.relpick select{padding:6px 8px;border-radius:6px;border:1px solid #c5ccd6;font:inherit}

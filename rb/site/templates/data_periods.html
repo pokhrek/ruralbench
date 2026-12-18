@@ -1,0 +1,16 @@
+{% extends "base.html" %}{% from "_periods.html" import periods_table with context %}
+{% block main %}
+<h1>Data periods and history</h1>
+<p>Every figure on this site comes from public CMS data. This page shows the period each source covers, when CMS released it, and which earlier periods you can compare.</p>
+{{ periods_table(periods, None, True) }}
+<h2>Earlier periods you can compare</h2>
+{% if releases and span.years and span.finance_years %}<ul>
+<li><strong>Quality results:</strong> {{ releases|length }} quarterly CMS releases, from {{ releases[0]|d_short }} to {{ releases[-1]|d_short }}. On each hospital page, open <em>Trends and earlier periods</em> to see each measure over time or to pick an earlier release and compare it with today's results.</li>
+<li><strong>Medicare volumes and payments:</strong> calendar years {{ span.years[0] }} to {{ span.years[-1] }}, for each hospital and for each diagnosis group (DRG pages show the {{ site.state_name }} median price by year).</li>
+<li><strong>Finances:</strong> cost reports for fiscal years {{ span.finance_years[0] }} to {{ span.finance_years[-1] }}.</li>
+<li><strong>County Medicare spending:</strong> several years, on each county page.</li>
+</ul>{% endif %}
+<h2>Why there is no month-to-month view</h2>
+<p>CMS does not publish monthly hospital data. Quality results are released four times a year, and each one covers a rolling period of 12 to 36 months, so two releases in a row often share most of their months. Medicare volumes and payments are released once a year for a full calendar year. This site therefore compares quarter to quarter (release to release) and year to year.</p>
+<p>The <a href="/executive/#trends">leaders page</a> shows these trends for all {{ site.state_name }} hospitals. You can also download <a href="/downloads/medicare_by_year.csv">Medicare volumes and payments by year</a>, <a href="/downloads/drg_by_year.csv">DRG prices by year</a> and each hospital's quarterly history in its <a href="/downloads/hospital/">data download</a>.</p>
+{% endblock %}

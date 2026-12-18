@@ -14,8 +14,8 @@ gcloud builds submit --project "$PROJECT" --region "$REGION" --tag "$IMAGE" --qu
 ENVV="RB_PROJECT=$PROJECT,RB_REGION=$REGION,RB_BUCKET=$BUCKET,RB_HOSTING_SITE=$PROJECT,RB_SITE_URL=$SITE_URL,RB_CONTACT_EMAIL=$CONTACT,RB_APP_VERSION=$VERSION"
 # Import job: one task, no retries, 30-minute timeout (COST-4, operating rules)
 gcloud run jobs deploy rb-import --project "$PROJECT" --region "$REGION" --image "$IMAGE" --quiet \
-  --service-account "rb-import@$PROJECT.iam.gserviceaccount.com" --tasks 1 --max-retries 0 --task-timeout 30m \
-  --cpu 1 --memory 2Gi --command python --args=-m,rb.importer,--mode,refresh,--publish,firebase \
+  --service-account "rb-import@$PROJECT.iam.gserviceaccount.com" --tasks 1 --max-retries 0 --task-timeout 60m \
+  --cpu 1 --memory 4Gi --command python --args=-m,rb.importer,--mode,refresh,--publish,firebase \
   --set-env-vars "$ENVV"
 # Admin service: scale to zero, at most one instance (COST-4). Auth is enforced in the app (Firebase token + allowlist).
 ENVFILE=$(mktemp)

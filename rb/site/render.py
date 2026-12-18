@@ -20,7 +20,7 @@ from rb.common.parse import slugify
 
 HERE = Path(__file__).resolve().parent
 FIXED_PAGES = ["/", "/hospitals/", "/rural/", "/measures/", "/compare/", "/counties/", "/cities/", "/finance/", "/drg/",
-               "/systems/", "/outpatient/", "/price-transparency/", "/executive/", "/downloads/hospital/"] + \
+               "/systems/", "/outpatient/", "/price-transparency/", "/executive/", "/downloads/hospital/", "/data-periods/"] + \
     [f"/{k}/" for k in PAGES]
 
 
@@ -55,13 +55,75 @@ def _stamp(last_load: dict) -> dict:
     return {"loaded": loaded_s, "release": rel_s, "loaded_iso": str(loaded)[:10]}
 
 
+def _default_release(releases: list[str]) -> int | None:
+    """Index of the earlier release closest to one year before the current one."""
+    if len(releases) < 2:
+        return None
+    cur = datetime.fromisoformat(releases[-1])
+    return min(range(len(releases) - 1), key=lambda i: abs((cur - datetime.fromisoformat(releases[i])).days - 365))
+
+
+def _trend_ctx(fid, rows, h, marts, releases, default_rel) -> dict:
+    """Trend charts, release comparison rows and yearly tables for one hospital page."""
+    spark = []
+    for s in (marts.get("quality_spark") or {}).get(fid, []):
+        chart = []
+        for p in s["points"]:
+            when = f"{_d_short(p['ps'])} to {_d_short(p['pe'])}" if p.get("pe") else f"{_d_short(p['release'])} release"
+            tip = f"{when}: {charts.fmt(p['v'], s['unit'])}"
+            if p.get("tx") is not None:
+                tip += f" · Texas average {charts.fmt(p['tx'], '' if s['unit'] == 'stars' else s['unit'])}"
+            chart.append({"x": p["pe"] or p["release"], "v": p["v"], "tx": p.get("tx"), "tip": tip})
+        spark.append(dict(s, chart=chart))
+    api = (marts.get("quality_api") or {}).get(fid, {}).get("values", {})
+    hist_rows = [r for r in rows if r["measure_id"] in api]
+    if "STAR_OVERALL" in api:
+        hist_rows.insert(0, {"measure_id": "STAR_OVERALL", "plain_name": "Overall star rating", "unit": "stars",
+                             "higher_is_better": True, "value_num": h.get("overall_rating_num"),
+                             "value_text": h.get("overall_rating"), "period_start": None, "period_end": None})
+    fy = sorted((marts.get("finance_trend") or {}).get(fid, []), key=lambda r: r["fy_end"])
+    fin_years = []
+    for prev, cur in zip([None] + fy, fy):
+        a, b = cur.get("net_patient_revenue"), prev and prev.get("net_patient_revenue")
+        fin_years.append(dict(cur, npr_chg=round((a - b) / abs(b) * 100, 1) if a is not None and b else None))
+    return {"spark": spark, "hist_rows": hist_rows, "releases": releases, "default_rel": default_rel,
+            "util": (marts.get("util_years") or {}).get(fid, []), "fin_years": fin_years}
+
+
+def _fin_tx(trend_by: dict) -> list[dict]:
+    by = defaultdict(list)
+    for rows in trend_by.values():
+        for r in rows:
+            if r.get("operating_margin") is not None and r.get("fy_end"):
+                by[r["fy_end"][:4]].append(r["operating_margin"])
+    out = []
+    for y in sorted(by):
+        ms = sorted(by[y])
+        if len(ms) >= 20:
+            out.append({"year": y, "n": len(ms), "margin": ms[len(ms) // 2] if len(ms) % 2 else (ms[len(ms) // 2 - 1] + ms[len(ms) // 2]) / 2,
+                        "neg": 100 * sum(1 for m in ms if m < 0) / len(ms)})
+    return out
+
+
+def _tx_quality_charts(series):
+    out = []
+    for s in series:
+        chart = [{"x": p["release"], "v": p["median"], "tx": None,
+                  "tip": f"{_d_short(p['release'])} release: {charts.fmt(p['median'], '' if s['unit'] == 'stars' else s['unit'])}"
+                         + (f" · {p['share_4_5']:.0f}% with 4 or 5 stars" if p.get("share_4_5") is not None else "")}
+                 for p in s["points"]]
+        out.append(dict(s, chart=chart, first=s["points"][0], last=s["points"][-1]))
+    return out
+
+
 def env() -> Environment:
     e = Environment(loader=FileSystemLoader(HERE / "templates"), autoescape=select_autoescape(["html"]),
                     undefined=StrictUndefined, trim_blocks=True, lstrip_blocks=True)
     e.filters["fmt"] = charts.fmt
     e.filters["d_short"] = _d_short
     e.filters["money"] = charts.money
-    e.globals.update(scatter=charts.scatter, bar=charts.compare_bar, dist=charts.distribution, stars=charts.stars, trendchart=charts.trend)
+    e.filters["pct_chg"] = lambda v: "" if v is None else (f"+{v:.1f}%" if v > 0 else (f"−{abs(v):.1f}%" if v < 0 else "0.0%"))
+    e.globals.update(linechart=charts.line, scatter=charts.scatter, bar=charts.compare_bar, dist=charts.distribution, stars=charts.stars, trendchart=charts.trend)
     return e
 
 
@@ -77,7 +139,9 @@ def render_site(marts: dict, settings: Settings) -> Site:
     asset_v = hashlib.sha256(b"".join(f.read_bytes() for f in sorted((HERE / "static").iterdir()))).hexdigest()[:10]
     sinfo = {"name": settings.site_name, "url": settings.site_url.rstrip("/"), "state": settings.state,
              "state_name": settings.state_name}
-    common = {"site": sinfo, "stamp": stamp, "asset_v": asset_v, "noindex": False}
+    span = marts.get("history_span") or {"quality_releases": None, "years": [], "finance_years": []}
+    common = {"site": sinfo, "stamp": stamp, "asset_v": asset_v, "noindex": False,
+              "periods": marts.get("data_periods", []), "span": span}
     pages: list[str] = []
 
     def put(path: str, tpl: str, title: str, description: str, **ctx):
@@ -111,6 +175,11 @@ def render_site(marts: dict, settings: Settings) -> Site:
     empty_pen = {"base": None, "hac": None, "hac_penalty": None, "hrrp_over": [], "hrrp_count": 0, "vbp": None,
                  "at_stake": None, "hrrp_cap": None, "vbp_withhold": None}
 
+    releases = marts.get("releases", [])
+    default_rel = _default_release(releases)
+    hdy = marts.get("hosp_drg_years", {})
+    inp_prev = str(int(inp_year) - 1) if str(inp_year).isdigit() else None
+
     # ---- hospital pages + JSON
     for h in summary:
         fin = fin_by.get(h["facility_id"])
@@ -119,6 +188,10 @@ def render_site(marts: dict, settings: Settings) -> Site:
         xh = dict(own=own_by.get(fid, empty_own), pos=pos_by.get(fid), mkt=mkt_by.get(fid), apcs=apcs,
                   pen=pen_by.get(fid, empty_pen), hpt=hpt_by.get(fid, []), **extra_ctx)
         drgs = sorted(drg_by.get(h["facility_id"], []), key=lambda r: -(r["discharges"] or 0))[:12]
+        drgs = [dict(d, prev_pay=hdy.get((fid, d["drg_code"]), {}).get(inp_prev)) for d in drgs]
+        for d in drgs:
+            d["pay_chg"] = round((d["avg_medicare_payment"] - d["prev_pay"]) / d["prev_pay"] * 100, 1) \
+                if d["prev_pay"] and d["avg_medicare_payment"] is not None else None
         rows = [r for r in by_fac[h["facility_id"]] if r["show_on_page"]]
         rows.sort(key=lambda r: r["display_order"])
         sections = [(k, label, [r for r in rows if r["domain"] == k]) for k, label in DOMAINS]
@@ -139,6 +212,7 @@ def render_site(marts: dict, settings: Settings) -> Site:
                                   footnote_codes(h["overall_rating_footnote"])) or None
         desc = (f"Medicare quality, patient experience and cost measures for {h['name'].title()} in "
                 f"{(h['city'] or '').title()}, {settings.state_name}, compared with {settings.state_name} and national figures.")
+        tr_ctx = _trend_ctx(fid, rows, h, marts, releases, default_rel)
         put(h["url_path"], "hospital.html", f"{h['name'].title()}, {(h['city'] or '').title()} | {settings.site_name}",
             desc, h=h, sections=sections, tiles=tiles, sources=sources, fn_overall=fn_overall,
             fin=fin, peer=fin_medians.get(fin["bed_band"], {}) if fin else {}, texas_fin=fin_medians["Texas"],
@@ -146,7 +220,9 @@ def render_site(marts: dict, settings: Settings) -> Site:
             drgs=drgs, inp_year=inp_year, nearest=hs_by_id.get(h.get("nearest_er_id")),
             trend=[(r["fy_end"][:4], r["operating_margin"]) for r in sorted(
                 marts.get("finance_trend", {}).get(h["facility_id"], []), key=lambda r: r["fy_end"])],
-            jsonld=Markup(json.dumps(jsonld).replace("</", "<\\/")), **xh)
+            jsonld=Markup(json.dumps(jsonld).replace("</", "<\\/")), **xh, **tr_ctx)
+        if fid in marts.get("quality_api", {}):
+            site.files[f"/api/v1/history/{fid}.json"] = json.dumps(marts["quality_api"][fid], separators=(",", ":")).encode()
         cardrows, notes = rep.card(h, fin, peer_med.get(h.get("peer_group"), {}), tx_med)
         pen = xh["pen"]
         if pen.get("hac_penalty"):
@@ -266,7 +342,8 @@ def render_site(marts: dict, settings: Settings) -> Site:
     for d in marts.get("drg_summary", []):
         put(f"/drg/{d['drg_code']}/", "drg.html", f"DRG {d['drg_code']} {d['drg_desc'].capitalize()} in {settings.state_name} | {settings.site_name}",
             f"{d['drg_desc'].capitalize()}: Medicare discharges and payments at {settings.state_name} hospitals.",
-            d=d, rows=sorted(drg_rows[d["drg_code"]], key=lambda r: -(r["discharges"] or 0)), inp_year=inp_year)
+            d=d, rows=sorted(drg_rows[d["drg_code"]], key=lambda r: -(r["discharges"] or 0)), inp_year=inp_year,
+            d_years=marts.get("drg_years", {}).get(d["drg_code"], []))
 
     # ---- outpatient (APC) pages
     apc_rows = defaultdict(list)
@@ -369,7 +446,15 @@ def render_site(marts: dict, settings: Settings) -> Site:
              ("outpatient.csv", "Medicare outpatient services and payments by hospital and payment group (APC)", marts.get("hospital_apc", []), ocols),
              ("systems.csv", "health systems and owners with two or more hospitals", [dict(x, facility_ids=" ".join(x["facility_ids"])) for x in systems], scols),
              ("ownership_changes.csv", "hospital sales and mergers reported to Medicare", marts.get("sales", []), chcols),
-             ("payment_programs.csv", "Medicare readmission, hospital-acquired condition and value-based purchasing exposure, estimated", [{"facility_id": f, **p_, "hrrp_over_count": len(p_["hrrp_over"])} for f, p_ in pen_by.items()], pcols)]
+             ("payment_programs.csv", "Medicare readmission, hospital-acquired condition and value-based purchasing exposure, estimated", [{"facility_id": f, **p_, "hrrp_over_count": len(p_["hrrp_over"])} for f, p_ in pen_by.items()], pcols),
+             ("medicare_by_year.csv", "Medicare inpatient and outpatient volumes and payments by hospital and calendar year",
+              [{"facility_id": f, **r} for f, rs in (marts.get("util_years") or {}).items() for r in rs],
+              ["facility_id", "year", "discharges", "medicare_payment", "pay_per_discharge", "op_services", "op_payment"]),
+             ("drg_by_year.csv", "Texas median Medicare payment by diagnosis group and year",
+              [{"drg_code": c, **r} for c, rs in (marts.get("drg_years") or {}).items() for r in rs],
+              ["drg_code", "year", "hospitals", "discharges", "median_payment", "chg"]),
+             ("data_periods.csv", "the period each source covers and its CMS release date", marts.get("data_periods", []),
+              ["source", "start", "end", "released", "cadence"])]
     for name, _, rows, cols in files:
         site.files[f"/downloads/{name}"] = to_csv(rows, cols)
     put("/downloads/", "downloads.html", f"Download the data | {settings.site_name}",
@@ -418,7 +503,10 @@ def render_site(marts: dict, settings: Settings) -> Site:
                 ("owners.csv", "organizational owners and operators"),
                 ("services_staffing.csv", "services offered, beds, operating rooms and staff"),
                 ("payment_programs.csv", "readmissions, hospital-acquired condition and value-based purchasing exposure"),
-                ("price_transparency.csv", "CMS price transparency actions")]
+                ("price_transparency.csv", "CMS price transparency actions"),
+                ("quality_history.csv", "quality results as published in each quarterly CMS release since 2021"),
+                ("medicare_by_year.csv", "Medicare inpatient and outpatient volumes and payments by calendar year")]
+    hist_meta = marts.get("history_meta", {})
 
     def csv_bom(rows, cols):
         return b"\xef\xbb\xbf" + to_csv(rows, cols)
@@ -447,6 +535,14 @@ def render_site(marts: dict, settings: Settings) -> Site:
             "payment_programs.csv": csv_bom([{**pen, "hrrp_over": "; ".join(f"{n} {v:.3f}" for n, v in pen["hrrp_over"])}],
                                             ["base", "hac", "hac_penalty", "hrrp_count", "hrrp_over", "hrrp_cap", "vbp", "vbp_withhold"]),
             "price_transparency.csv": csv_bom(hpt_by.get(fid, []), ["action_date", "action", "hosp_name", "address", "city", "case_id"]),
+            "quality_history.csv": csv_bom([
+                {"release": releases[e[0]], "measure_id": m, "measure": (hist_meta.get(m) or {}).get("plain_name"),
+                 "value": e[1] if e[1] is not None else e[2], "period_start": e[3], "period_end": e[4]}
+                for m, es_ in ((marts.get("quality_api") or {}).get(fid, {}).get("values", {})).items() for e in es_],
+                ["release", "measure_id", "measure", "value", "period_start", "period_end"]),
+            "medicare_by_year.csv": csv_bom((marts.get("util_years") or {}).get(fid, []),
+                                            ["year", "discharges", "discharges_chg", "medicare_payment", "pay_per_discharge", "ppd_chg",
+                                             "op_services", "op_services_chg", "op_payment"]),
         }
         buf = _io.BytesIO()
         with _zip.ZipFile(buf, "w", _zip.ZIP_DEFLATED) as z:
@@ -500,7 +596,11 @@ def render_site(marts: dict, settings: Settings) -> Site:
         hpt_types=_Counter(a["action"] for a in marts.get("hpt_all", [])).most_common(),
         value_pts=[(h.get("ip_price_index"), h.get("recommend_pct"), h["name"].title(), rural(h), h["url_path"]) for h in summary],
         fin_pts=[((fin_by.get(h["facility_id"]) or {}).get("occupancy_pct"), h.get("operating_margin"), h["name"].title(), rural(h), h["url_path"]) for h in summary],
-        screener=sorted(summary, key=lambda h: h["name"]), svc_year=marts.get("svc_year"))
+        screener=sorted(summary, key=lambda h: h["name"]), svc_year=marts.get("svc_year"),
+        tx_util=marts.get("tx_util", []), fin_tx=_fin_tx(marts.get("finance_trend", {})), tx_quality=_tx_quality_charts(marts.get("tx_quality", [])))
+    put("/data-periods/", "data_periods.html", f"Data periods and history | {settings.site_name}",
+        "Which period each figure on this site covers, when CMS released it, and which earlier periods you can compare.",
+        tx_util=marts.get("tx_util", []), releases=marts.get("releases", []))
 
     runs = [r for r in marts.get("runs", []) if r.get("status") in ("success", "partial")][-10:][::-1]
     changes = list(reversed(marts.get("change_log", [])))[:300]

@@ -20,7 +20,7 @@ from rb.importer.normalize import KEYS, check_schema, normalize, read_csv_filter
 from rb.importer.source import Source, sha256
 
 CORE_TABLES = list(KEYS)
-MODES = ("check", "refresh", "force", "publish")
+MODES = ("check", "refresh", "force", "publish", "history")
 
 
 class RunRefused(Exception):
@@ -122,7 +122,14 @@ class Runner:
         self._save_run(run)
         outcomes: list[DatasetOutcome] = []
         try:
-            if mode == "publish":
+            if mode == "history":
+                from rb.importer.history import load_history
+                self._step(run, "Loading archived quarterly releases")
+                n = load_history(self.store, self.s, self.source, log=lambda m: self.log(f"[{run_id}] {m}"))
+                self._rebuild_and_publish(run)
+                run["status"] = "success"
+                run["message"] = f"Loaded {n} archived quarterly releases and rebuilt the site"
+            elif mode == "publish":
                 self._rebuild_and_publish(run)
                 run["status"] = "success"
                 run["message"] = "Rebuilt reporting tables and site from current data"
@@ -265,7 +272,7 @@ class Runner:
             current = self.store.read(f"core.{table}")
             # Tables fed by several datasets are split by source_dataset; deletes stay inside a dataset.
             ids = {o.cfg.dataset_id for o in touching}
-            multi = table in ("measure_result", "benchmark", "finance_history")
+            multi = table in ("measure_result", "benchmark", "finance_history", "inpatient_history", "drg_history", "outpatient_history")
             keep = [r for r in current if multi and r.get("source_dataset") not in ids]
             cur_by_key = {tuple(r.get(c) for c in keys): r for r in current
                           if not multi or r.get("source_dataset") in ids}

@@ -8,6 +8,11 @@
 <div class="tile"><span class="k">{{ d.hospitals }}</span><span class="l">Hospitals</span></div>
 <div class="tile"><span class="k">{{ d.median_medicare_payment|money }}</span><span class="l">Median average Medicare payment</span></div>
 </section>
+{% if d_years|length > 1 %}<h2 id="by-year">Price and volume by year</h2>
+<div class="tscroll"><table class="measures"><thead><tr><th scope="col">Year</th><th scope="col">Hospitals</th><th scope="col">Discharges</th><th scope="col">Median average Medicare payment</th><th scope="col">Change from the year before</th></tr></thead><tbody>
+{% for y in d_years|reverse %}<tr><th scope="row">{{ y.year }}</th><td>{{ y.hospitals }}</td><td>{{ y.discharges|fmt }}</td><td>{{ y.median_payment|money }}</td><td>{{ y.chg|pct_chg }}</td></tr>{% endfor %}
+</tbody></table></div>
+<p class="note">{{ site.state_name }} hospitals with 11 or more Medicare discharges in this group that year.</p>{% endif %}
 <h2 id="compare-prices">Compare prices and quality</h2>
 <p>Payments for this service at each hospital, beside the hospital's quality results. Type a city, county or hospital to narrow the list, tick up to six hospitals and compare them in full.</p>
 <form class="filters" id="tfilter" hidden role="search" onsubmit="return false">

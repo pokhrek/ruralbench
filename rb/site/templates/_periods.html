@@ -1,0 +1,9 @@
+{% macro periods_table(periods, fin=None, open=False) %}
+<details class="periods-box"{% if open %} open{% endif %}><summary>What period does this data cover?</summary>
+<p class="note">CMS updates hospital quality results every quarter, and each result covers a collection period of 12 to 36 months that ends several months before release. Medicare payments and volumes are published once a year for a full calendar year. CMS publishes no monthly hospital data, so trends on this site are quarter to quarter and year to year.</p>
+<div class="tscroll"><table class="measures periods"><thead><tr><th scope="col">Data</th><th scope="col">Period covered</th><th scope="col">CMS release</th><th scope="col" class="hide-sm">How often</th></tr></thead><tbody>
+{% for p in periods %}<tr><th scope="row">{{ p.source }}</th><td>{% if p.key == 'finance' and fin %}{{ fin.fiscal_year_begin|d_short }} to {{ fin.fiscal_year_end|d_short }}{% elif p.kind == 'asof' %}As of {{ p.end|d_short }}{% elif p.start %}{{ p.start|d_short }} to {{ p.end|d_short }}{% else %}Results in this release{% endif %}</td><td>{{ p.released|d_short }}</td><td class="hide-sm">{{ p.cadence }}</td></tr>
+{% endfor %}</tbody></table></div>
+{% if span.quality_releases and span.years and span.finance_years %}<p class="note">Earlier periods: quality results from every quarterly release since {{ span.quality_releases[0]|d_short }}, Medicare payments and volumes for {{ span.years[0] }} to {{ span.years[-1] }}, and cost reports for fiscal years {{ span.finance_years[0] }} to {{ span.finance_years[-1] }}. See <a href="/data-periods/">data periods</a>.</p>{% endif %}
+</details>
+{% endmacro %}

@@ -553,6 +553,8 @@ def build_marts(store: Store, settings: Settings, run: dict | None = None) -> di
         row.update(ip_price_index=a.get("ip_index"), op_price_index=a.get("op_index"), charge_markup=a.get("markup"),
                    home_county_share=a.get("home_share"))
     extra["op_year"] = years.get("mup-out-apc")
+    from rb.marts.trends import build_trends
+    extra.update(build_trends(store, summary, hm_rows, finance))
     return {**extra, "runs": store.read("ops.load_run"), "county_context": ctx, "change_log": change_log, "ctx_latest": ctx_latest, "ctx_trend": ctx_trend, "ctx_year": latest_year,
             "map": {"width": counties_geo["width"], "height": counties_geo["height"], "counties": map_counties},
             "finance_trend": trend_by, "inp_year": years.get("mup-inp-prv", "the latest year"), "fin_year": years.get("hcris"),

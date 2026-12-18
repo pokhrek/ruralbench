@@ -1,8 +1,8 @@
-{% extends "base.html" %}
+{% extends "base.html" %}{% from "_periods.html" import periods_table with context %}
 {% block main %}
 <h1>Executive analytics: {{ site.state_name }} hospitals</h1>
 <p>A one-page view for CEOs, CFOs and informatics leaders: finances, Medicare prices, payment-program exposure, market position and data readiness across all {{ k.hospitals }} {{ site.state_name }} hospitals. Every hospital also has a <a href="/downloads/hospital/">data download</a> and a printable benchmark report.</p>
-<p class="exec-tabs noprint"><a href="#ceo">Strategy</a> <a href="#cfo">Finance</a> <a href="#market">Market</a> <a href="#informatics">Informatics</a> <a href="#screener">All hospitals</a></p>
+<p class="exec-tabs noprint"><a href="#trends">Trends</a> <a href="#ceo">Strategy</a> <a href="#cfo">Finance</a> <a href="#market">Market</a> <a href="#informatics">Informatics</a> <a href="#screener">All hospitals</a></p>
 <section class="tiles">
 <div class="tile"><span class="k">{{ k.median_margin|fmt('percent') }}</span><span class="l">Median operating margin</span></div>
 <div class="tile"><span class="k">{{ k.neg_pct|fmt('percent') }}</span><span class="l">Hospitals losing money on patient care</span></div>
@@ -11,6 +11,27 @@
 <div class="tile"><span class="k">{{ k.hac_n }}</span><span class="l">Hospitals with a hospital-acquired condition payment cut</span>{% if k.hac_total %}<span class="cmp">About {{ k.hac_total|money }} a year</span>{% endif %}</div>
 <div class="tile"><span class="k">{{ k.hrrp_n }}</span><span class="l">Hospitals with readmissions above expected</span></div>
 </section>
+{{ periods_table(periods) }}
+
+<h2 id="trends">Trends: {{ site.state_name }} over time</h2>
+{% if tx_util %}<h3>Medicare volumes and payments by year</h3>
+<div class="tscroll"><table class="measures"><thead><tr><th scope="col">Year</th><th scope="col">Hospitals</th><th scope="col">Inpatient discharges</th><th scope="col">Change</th><th scope="col">Medicare inpatient payments</th><th scope="col">Change</th><th scope="col">Median payment per discharge</th><th scope="col">Change</th><th scope="col">Outpatient services</th><th scope="col">Outpatient payments</th></tr></thead><tbody>
+{% for u in tx_util|reverse %}<tr><th scope="row">{{ u.year }}</th><td>{{ u.hospitals }}</td><td>{{ u.discharges|fmt }}</td><td>{{ u.discharges_chg|pct_chg }}</td><td>{{ u.medicare_payment|money }}</td><td>{{ u.payment_chg|pct_chg }}</td><td>{{ u.median_ppd|money }}</td><td>{{ u.ppd_chg|pct_chg }}</td><td>{{ u.op_services|fmt }}</td><td>{{ u.op_payment|money }}</td></tr>{% endfor %}
+</tbody></table></div>
+<p class="note">Medicare fee-for-service patients at the {{ site.state_name }} hospitals on this site, by calendar year. Change is against the year before. Outpatient figures add up the services CMS publishes (groups with 11 or more services).</p>{% endif %}
+{% if fin_tx %}<h3>Operating margin by fiscal year</h3>
+<div class="tscroll"><table class="measures"><thead><tr><th scope="col">Fiscal year ending in</th><th scope="col">Hospitals with a cost report</th><th scope="col">Median operating margin</th><th scope="col">Losing money</th></tr></thead><tbody>
+{% for f in fin_tx|reverse %}<tr><th scope="row">{{ f.year }}</th><td>{{ f.n }}</td><td>{{ f.margin|fmt('percent') }}</td><td>{{ f.neg|fmt('percent') }}</td></tr>{% endfor %}
+</tbody></table></div>{% endif %}
+{% if tx_quality %}<h3>Quality across {{ site.state_name }} hospitals, by quarterly release</h3>
+<p class="note">Average for star ratings and median for other measures, across {{ site.state_name }} hospitals with a published result in each CMS release.</p>
+<div class="trend-grid">{% for s in tx_quality %}
+<div class="trend-card"><h4>{% if s.measure_id == "STAR_OVERALL" %}{{ s.plain_name }}{% else %}<a href="/measure/{{ s.measure_id|lower }}/">{{ s.plain_name }}</a>{% endif %}</h4>
+<div><span class="now">{{ s.last.median|fmt('' if s.unit == 'stars' else s.unit) }}</span> <span class="sub">{{ s.last.release|d_short }} release</span></div>
+<div class="sub">{{ s.first.release|d_short }}: {{ s.first.median|fmt('' if s.unit == 'stars' else s.unit) }}{% if s.higher_is_better is true %} · Higher is better{% elif s.higher_is_better is false %} · Lower is better{% endif %}{% if s.last.share_4_5 is defined %} · {{ s.last.share_4_5|fmt('percent') }} with 4 or 5 stars{% endif %}</div>
+{{ linechart(s.chart, s.unit, legend=False) }}
+</div>{% endfor %}</div>{% endif %}
+<p class="note">Each hospital page has the same trends for that hospital and lets you compare its results with any earlier CMS release.</p>
 
 <h2 id="ceo">Strategy: value for patients</h2>
 <p>Each dot is a hospital. Across: its Medicare inpatient price index (what Medicare paid for its mix of stays against the {{ site.state_name }} median for the same stays; 1.00 is the median). Up: the share of patients who would definitely recommend it. Upper left is lower price with higher patient loyalty. Select a dot to open the hospital.</p>

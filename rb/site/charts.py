@@ -154,3 +154,57 @@ def scatter(points, xlabel: str, ylabel: str, xfmt: str = "", yfmt: str = "", wi
     out.append("</svg>")
     leg = "".join(f'<span class="lg"><i class="dot-key {c}"></i>{escape(n)}</span>' for n, c in legend)
     return Markup(f'<figure class="chart">{"".join(out)}<figcaption class="legend">{leg}</figcaption></figure>')
+
+
+def line(points, unit: str = "", width: int = 300, height: int = 120, ref_label: str = "Texas average",
+         self_label: str = "This hospital", legend: bool = True) -> Markup:
+    """Line over time: points are dicts with x (label for the axis), v (value), tx (reference value or None)
+    and tip (tooltip text). The reference series is dashed grey. Axis text is numbers and years only, so it
+    reads the same in every language; the legend sits outside the SVG so it can be translated."""
+    pts = [p for p in points if p.get("v") is not None]
+    if len(pts) < 2:
+        return Markup("")
+    vals = [p["v"] for p in pts] + [p["tx"] for p in pts if p.get("tx") is not None]
+    lo, hi = min(vals), max(vals)
+    if unit == "stars":
+        lo, hi = 1, 5
+    elif unit == "percent":
+        pad = max((hi - lo) * 0.15, 1)
+        lo, hi = max(0, lo - pad), min(100, hi + pad)
+    else:
+        pad = (hi - lo) * 0.15 or abs(hi) * 0.1 or 1
+        lo, hi = lo - pad, hi + pad
+    L, R, T, B = 40, 10, 8, 20
+    W, H = width - L - R, height - T - B
+    n = len(pts)
+    sx = lambda i: L + (W * i / (n - 1))
+    sy = lambda v: T + H - (v - lo) / ((hi - lo) or 1) * H
+    tick = lambda v: (f"{v:.0f}" if unit in ("stars", "percent") or abs(v) >= 10 else f"{v:.2f}")
+    out = [f'<svg class="line" viewBox="0 0 {width} {height}" role="img" aria-label="'
+           f'{escape("; ".join(p.get("tip") or "" for p in pts))}">']
+    for gv in (lo, (lo + hi) / 2, hi):
+        out.append(f'<line class="grid" x1="{L}" x2="{L+W}" y1="{sy(gv):.1f}" y2="{sy(gv):.1f}"/>'
+                   f'<text class="ax" x="{L-5}" y="{sy(gv)+3.5:.1f}" text-anchor="end">{escape(tick(gv))}</text>')
+    years = [str(p["x"])[:4] for p in pts]
+    shown = set()
+    for i in (0, n // 2, n - 1):
+        if years[i] not in shown:
+            shown.add(years[i])
+            anchor = "start" if i == 0 else ("end" if i == n - 1 else "middle")
+            out.append(f'<text class="ax" x="{sx(i):.1f}" y="{height-5}" text-anchor="{anchor}">{years[i]}</text>')
+    txp = [(i, p["tx"]) for i, p in enumerate(pts) if p.get("tx") is not None]
+    if len(txp) >= 2:
+        out.append('<polyline class="ref" points="' + " ".join(f"{sx(i):.1f},{sy(v):.1f}" for i, v in txp) + '"/>')
+    out.append('<polyline class="ln" points="' + " ".join(f"{sx(i):.1f},{sy(p['v']):.1f}" for i, p in enumerate(pts)) + '"/>')
+    for i, p in enumerate(pts):
+        r = 4 if i == n - 1 else 2.5
+        out.append(f'<g class="pt"><circle class="hit" cx="{sx(i):.1f}" cy="{sy(p["v"]):.1f}" r="9"/>'
+                   f'<circle class="dot" cx="{sx(i):.1f}" cy="{sy(p["v"]):.1f}" r="{r}"/>'
+                   f'<title>{escape(p.get("tip") or "")}</title></g>')
+    out.append("</svg>")
+    leg = ""
+    if legend:
+        leg = (f'<figcaption class="legend"><span class="lg"><i class="ln-key"></i>{escape(self_label)}</span>'
+               + (f'<span class="lg"><i class="ln-key ref"></i>{escape(ref_label)}</span>' if len(txp) >= 2 else "")
+               + "</figcaption>")
+    return Markup(f'<figure class="chart line-chart">{"".join(out)}{leg}</figure>')
