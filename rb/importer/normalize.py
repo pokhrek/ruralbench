@@ -26,6 +26,8 @@ KEYS = {
     "hospital_finance": ("facility_id",),
     "inpatient_summary": ("facility_id",),
     "drg_result": ("facility_id", "drg_code"),
+    "finance_history": ("facility_id", "source_dataset"),
+    "county_context": ("geo_level", "geo_code", "year"),
 }
 
 
@@ -348,6 +350,45 @@ def _hcris(cfg, rows):
     return {"hospital_finance": out}
 
 
+def _hcris_trend(cfg, rows):
+    """Earlier cost report years, for trend charts: a few headline fields per hospital."""
+    keep = ("beds", "net_patient_revenue", "operating_expense", "net_income_patients", "net_income", "other_income",
+            "uncompensated_care_cost", "total_costs", "total_days", "bed_days_available", "current_assets",
+            "current_liabilities")
+    out = []
+    for r in _hcris(cfg, rows)["hospital_finance"]:
+        out.append({"facility_id": r["facility_id"], "source_dataset": cfg.dataset_id,
+                    "fiscal_year_begin": r["fiscal_year_begin"], "fiscal_year_end": r["fiscal_year_end"],
+                    **{k: r[k] for k in keep}})
+    return {"finance_history": out}
+
+
+def _county_context(cfg, rows, state):
+    """Medicare population context by county (and state and nation), every year in the file."""
+    out = []
+    pre = f"{state}-"
+    for r in rows:
+        lvl, desc = _g(r, "BENE_GEO_LVL"), _g(r, "BENE_GEO_DESC") or ""
+        if _g(r, "BENE_AGE_LVL") != "All":
+            continue
+        if lvl == "County" and desc.startswith(pre):
+            geo, name = "county", desc[len(pre):]
+        elif lvl == "State" and desc == state:
+            geo, name = "state", state
+        elif lvl == "National":
+            geo, name = "nation", "National"
+        else:
+            continue
+        n = lambda c: parse_number(_g(r, c))
+        out.append({"geo_level": geo, "geo_code": _g(r, "BENE_GEO_CD") or name, "name": name,
+                    "year": int(_g(r, "YEAR")), "benes_total": n("BENES_TOTAL_CNT"),
+                    "ma_rate": n("MA_PRTCPTN_RATE"), "avg_age": n("BENE_AVG_AGE"), "dual_pct": n("BENE_DUAL_PCT"),
+                    "hispanic_pct": n("BENE_RACE_HSPNC_PCT"), "black_pct": n("BENE_RACE_BLACK_PCT"),
+                    "pymt_per_capita_std": n("TOT_MDCR_STDZD_PYMT_PC"), "ip_stays_per_1000": n("IP_CVRD_STAYS_PER_1000_BENES"),
+                    "er_visits_per_1000": n("ER_VISITS_PER_1000_BENES"), "readmission_pct": n("ACUTE_HOSP_READMSN_PCT")})
+    return {"county_context": out}
+
+
 def _inp_provider(cfg, rows):
     out = []
     for r in rows:
@@ -396,7 +437,9 @@ def normalize(cfg: DatasetConfig, rows: list[dict], state: str) -> dict[str, lis
     if k == "footnote":
         return _footnote(cfg, rows)
     extra = {"hrrp": _hrrp, "hac": _hac, "vbp": _vbp, "pi": _pi, "hcris": _hcris,
-             "inpatient_provider": _inp_provider, "inpatient_drg": _inp_drg}
+             "inpatient_provider": _inp_provider, "hcris_trend": _hcris_trend, "inpatient_drg": _inp_drg}
+    if k == "county_context":
+        return _county_context(cfg, rows, state)
     if k in extra:
         return extra[k](cfg, rows)
     raise ValueError(f"No normaliser for kind {k!r} ({cfg.dataset_id})")

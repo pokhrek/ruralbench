@@ -25,6 +25,13 @@ PAGES = {
 <li><strong>Bed occupancy</strong>: total inpatient days divided by bed days available.</li>
 </ul>
 <p>Margins beyond plus or minus 200% are treated as incomplete reports and not shown. Peer groups are based on the number of beds in the cost report: 1 to 25, 26 to 99, 100 to 299, and 300 or more.</p>
+<h3 id="flags">Financial indicators</h3>
+<p>Hospital pages list these factual indicators when they apply: negative operating margin, negative total margin, current liabilities greater than current assets, and bed occupancy under 20%. They describe a single cost report year and are not a prediction about any hospital.</p>
+<p>Peer groups combine bed size with the rural or urban status recorded in the cost report; critical access and rural emergency hospitals without a cost report status are treated as rural.</p>
+<h2>Map and distances</h2>
+<p>Hospital positions on the map use the centre of the hospital's ZIP code (or county when the ZIP code is not found), so they are approximate. Distances are straight-line miles to the nearest hospital listed by CMS with emergency services; driving distances are longer and free-standing emergency centres are not included. County outlines: U.S. Census Bureau, via us-atlas.</p>
+<h2>County context</h2>
+<p>County figures come from CMS's Medicare Geographic Variation file and describe people in traditional (fee-for-service) Medicare, with Medicare Advantage participation shown separately.</p>
 <h2>Medicare inpatient services</h2>
 <p>Discharges and payments by diagnosis-related group come from CMS's Medicare Inpatient Hospitals by Provider and Service file (fee-for-service only). CMS suppresses any hospital and group with fewer than 11 discharges; the site never fills in those gaps.</p>
 <h2>Data age</h2>

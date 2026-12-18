@@ -21,7 +21,7 @@
 {% macro hospital_rows(hs) %}
 {% for h in hs %}
 <tr data-county="{{ h.county }}" data-type="{{ h.hospital_type }}" data-rating="{{ h.overall_rating }}" data-cah="{{ 1 if h.critical_access else 0 }}">
-  <td><a href="{{ h.url_path }}">{{ h.name }}</a></td>
+  <td><a href="{{ h.url_path }}">{{ h.name|title }}</a></td>
   <td>{{ h.city|title }}</td>
   <td><a href="/county/{{ h.county_slug }}/">{{ h.county|title }}</a></td>
   <td>{{ h.hospital_type }}</td>

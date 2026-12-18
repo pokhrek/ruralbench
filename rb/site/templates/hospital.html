@@ -8,7 +8,10 @@
   <li>{{ h.hospital_type }}</li><li>{{ h.ownership }}</li>
   <li>Emergency services: {{ h.emergency_services }}</li>
   {% if h.birthing_friendly == 'Y' %}<li>Meets CMS birthing-friendly criteria</li>{% endif %}
+  {% if h.beds %}<li>{{ h.beds|fmt }} beds</li>{% endif %}
+  {% if h.rural_urban %}<li>{{ h.rural_urban }}</li>{% endif %}
 </ul>
+{% if h.nearest_er_miles is not none and nearest %}<p class="note">Nearest other hospital with an emergency department: <a href="{{ nearest.url_path }}">{{ nearest.name|title }}</a>, about {{ h.nearest_er_miles|fmt }} miles away in a straight line (<a href="/map/">map</a>).</p>{% endif %}
 <p class="stamp-top">Data loaded {{ stamp.loaded }} · CMS release {{ stamp.release }}</p>
 <h2 class="vh">At a glance</h2>
 <section class="tiles">
@@ -27,7 +30,8 @@
 {% endfor %}
 <section id="finances"><h2>Finances (Medicare cost report)</h2>
 {% if fin %}
-<p class="note">From the hospital's cost report for the fiscal year {{ fin.fiscal_year_begin|d_short }} to {{ fin.fiscal_year_end|d_short }}, as filed with CMS. Cost reports are self-reported and unaudited. Peer group: {{ fin.bed_band }} ({{ peer._count }} {{ site.state_name }} hospitals).</p>
+<p class="note">From the hospital's cost report for the fiscal year {{ fin.fiscal_year_begin|d_short }} to {{ fin.fiscal_year_end|d_short }}, as filed with CMS. Cost reports are self-reported and unaudited. Peer group: {{ fin.peer_group }} ({{ peer._count }} {{ site.state_name }} hospitals with a cost report).</p>
+{% if fin.flags %}<p class="flags"><strong>Financial indicators to note:</strong> {{ fin.flags }}. <a href="/methodology/#flags">What these mean</a>.</p>{% endif %}
 <section class="tiles">
   <div class="tile"><span class="k">{{ fin.beds|fmt }}</span><span class="l">Beds</span></div>
   <div class="tile"><span class="k">{{ fin.net_patient_revenue|money }}</span><span class="l">Net patient revenue</span></div>
@@ -39,6 +43,7 @@
 <div class="tscroll"><table class="measures"><thead><tr><th scope="col">Measure</th><th scope="col">This hospital</th><th scope="col">Peer median</th><th scope="col">{{ site.state_name }} median</th><th scope="col" class="hide-sm">Chart</th></tr></thead><tbody>
 {% for col, label, unit in fin_metrics %}<tr><th scope="row">{{ label }}</th><td><strong>{{ fin[col]|fmt(unit) }}</strong></td><td>{{ peer[col]|fmt(unit) }}</td><td>{{ texas_fin[col]|fmt(unit) }}</td><td class="hide-sm">{{ bar(fin[col], peer[col], texas_fin[col], unit) if fin[col] is not none and fin[col] >= 0 else '' }}</td></tr>{% endfor %}
 </tbody></table></div>
+{% if trend %}<h3>Operating margin by fiscal year</h3>{{ trendchart(trend, 'percent') }}{% endif %}
 <p class="note">On these charts T marks the peer-group median and N the {{ site.state_name }} median. See <a href="/methodology/#finance">how the ratios are calculated</a> and the <a href="/finance/">finance table for all hospitals</a>.</p>
 {% else %}<p class="na">No cost report for this hospital was found in CMS's latest cost report file.</p>{% endif %}
 </section>

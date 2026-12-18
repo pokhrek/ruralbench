@@ -3,6 +3,23 @@
 <nav class="crumbs" aria-label="Breadcrumb"><a href="/">{{ site.state_name }}</a> › <a href="/{{ 'counties' if g.geo_level == 'county' else 'cities' }}/">{{ 'Counties' if g.geo_level == 'county' else 'Cities' }}</a> › {{ g.name|title }}</nav>
 <h1>Hospitals in {{ g.name|title }}{{ ' County' if g.geo_level == 'county' else '' }}, {{ site.state_name }}</h1>
 <p>{{ g.hospitals }} hospital{{ '' if g.hospitals == 1 else 's' }}{% if g.critical_access %}, including {{ g.critical_access }} critical access{% endif %}.{% if g.avg_overall_rating %} Average overall star rating among the {{ g.rated_hospitals }} rated: {{ '%.1f'|format(g.avg_overall_rating) }}.{% endif %}</p>
+{% if g.geo_level == 'county' %}
+{% if g.nearest_er_miles is not none %}<p>Distance from the centre of the county to the nearest hospital emergency department: about {{ g.nearest_er_miles|fmt }} miles in a straight line. <a href="/map/">See the map</a>.</p>{% endif %}
+{% if g.ctx_benes_total is defined and g.ctx_benes_total %}
+<h2>Medicare population ({{ ctx_year }})</h2>
+<section class="tiles">
+<div class="tile"><span class="k">{{ g.ctx_benes_total|fmt }}</span><span class="l">People with Medicare</span></div>
+<div class="tile"><span class="k">{{ (g.ctx_ma_rate * 100)|fmt('percent') if g.ctx_ma_rate is not none else 'Not available' }}</span><span class="l">In Medicare Advantage</span><span class="cmp">{{ site.state_name }} {{ (state_ctx.ma_rate*100)|fmt('percent') }}</span></div>
+<div class="tile"><span class="k">{{ (g.ctx_dual_pct * 100)|fmt('percent') if g.ctx_dual_pct is not none else 'Not available' }}</span><span class="l">Also on Medicaid</span><span class="cmp">{{ site.state_name }} {{ (state_ctx.dual_pct*100)|fmt('percent') }}</span></div>
+<div class="tile"><span class="k">{{ g.ctx_pymt_per_capita_std|money }}</span><span class="l">Medicare spending per person (standardized)</span><span class="cmp">{{ site.state_name }} {{ state_ctx.pymt_per_capita_std|money }}</span></div>
+<div class="tile"><span class="k">{{ g.ctx_er_visits_per_1000|fmt }}</span><span class="l">Emergency visits per 1,000 people</span><span class="cmp">{{ site.state_name }} {{ state_ctx.er_visits_per_1000|fmt }}</span></div>
+<div class="tile"><span class="k">{{ g.ctx_ip_stays_per_1000|fmt }}</span><span class="l">Hospital stays per 1,000 people</span><span class="cmp">{{ site.state_name }} {{ state_ctx.ip_stays_per_1000|fmt }}</span></div>
+</section>
+{% if ctx_trend %}<h3>Medicare spending per person over time</h3>{{ trendchart(ctx_trend, 'money') }}{% endif %}
+<p class="note">Source: CMS Medicare Geographic Variation file, people in traditional Medicare except where noted. Spending is standardized to remove regional price differences.</p>
+{% endif %}
+{% endif %}
+<h2>Hospitals</h2>
 {{ hospital_table(hs) }}
 {% endblock %}
 {% block scripts %}<script src="/static/site.js?v={{ asset_v }}" defer></script>{% endblock %}

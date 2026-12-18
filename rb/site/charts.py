@@ -12,6 +12,8 @@ def fmt(v, unit: str = "") -> str:
     if unit == "stars":
         n = int(v)
         return f"{n} star" + ("" if n == 1 else "s")
+    if unit == "money":
+        return money(v)
     if unit == "days":
         return f"{v:,.0f}"
     if unit == "minutes":
@@ -85,3 +87,29 @@ def money(v) -> str:
     if a >= 1e4:
         return f"{sign}${a/1e3:.0f}K"
     return f"{sign}${a:,.0f}"
+
+
+def trend(points: list[tuple[str, float | None]], unit: str = "", width: int = 320, height: int = 90) -> Markup:
+    """Small column chart for a few periods (e.g. operating margin by fiscal year). Handles negatives."""
+    pts = [(lbl, v) for lbl, v in points if v is not None]
+    if len(pts) < 2:
+        return Markup("")
+    vals = [v for _, v in pts]
+    hi, lo = max(max(vals), 0), min(min(vals), 0)
+    span = (hi - lo) or 1
+    n = len(pts)
+    bw = (width - 10) / n
+    zero = 8 + (height - 30) * hi / span
+    out = [f'<svg class="trend" viewBox="0 0 {width} {height}" width="{width}" height="{height}" role="img" '
+           f'aria-label="{escape("; ".join(f"{l}: {fmt(v, unit)}" for l, v in pts))}">',
+           f'<line x1="4" x2="{width-4}" y1="{zero:.1f}" y2="{zero:.1f}" class="axis"/>']
+    for i, (lbl, v) in enumerate(pts):
+        h = (height - 30) * abs(v) / span
+        x = 6 + i * bw
+        y = zero - h if v >= 0 else zero
+        cls = "fill" if v >= 0 else "neg"
+        out.append(f'<rect x="{x:.1f}" y="{y:.1f}" width="{bw-6:.1f}" height="{max(h,1):.1f}" class="{cls}"/>'
+                   f'<text x="{x+(bw-6)/2:.1f}" y="{height-12}" text-anchor="middle">{escape(lbl)}</text>'
+                   f'<text x="{x+(bw-6)/2:.1f}" y="{height-1}" text-anchor="middle" class="val">{escape(fmt(v, unit))}</text>')
+    out.append("</svg>")
+    return Markup("".join(out))

@@ -58,7 +58,7 @@ def env() -> Environment:
     e.filters["fmt"] = charts.fmt
     e.filters["d_short"] = _d_short
     e.filters["money"] = charts.money
-    e.globals.update(bar=charts.compare_bar, dist=charts.distribution, stars=charts.stars)
+    e.globals.update(bar=charts.compare_bar, dist=charts.distribution, stars=charts.stars, trendchart=charts.trend)
     return e
 
 
@@ -122,7 +122,9 @@ def render_site(marts: dict, settings: Settings) -> Site:
             desc, h=h, sections=sections, tiles=tiles, sources=sources, fn_overall=fn_overall,
             fin=fin, peer=fin_medians.get(fin["bed_band"], {}) if fin else {}, texas_fin=fin_medians["Texas"],
             fin_metrics=FIN_METRICS, inp=inp_by.get(h["facility_id"]), inp_median=marts.get("inp_median"),
-            drgs=drgs, inp_year=inp_year,
+            drgs=drgs, inp_year=inp_year, nearest=hs_by_id.get(h.get("nearest_er_id")),
+            trend=[(r["fy_end"][:4], r["operating_margin"]) for r in sorted(
+                marts.get("finance_trend", {}).get(h["facility_id"], []), key=lambda r: r["fy_end"])],
             jsonld=Markup(json.dumps(jsonld).replace("</", "<\\/")))
         site.files[f"/data/hospital/{h['facility_id']}.json"] = json.dumps({
             "id": h["facility_id"], "name": h["name"].title(), "url": h["url_path"],
@@ -169,7 +171,11 @@ def render_site(marts: dict, settings: Settings) -> Site:
             nm = g["name"].title() + (" County" if level == "county" else "")
             put(f"/{level}/{g['slug']}/", "geo.html", f"Hospitals in {nm}, {settings.state_name} | {settings.site_name}",
                 f"{g['hospitals']} hospitals in {nm}, {settings.state_name}, with Medicare star ratings and survey results.",
-                g=g, hs=[hs_by_id[i] for i in ids if i in hs_by_id])
+                g=g, hs=[hs_by_id[i] for i in ids if i in hs_by_id], ctx_year=marts.get("ctx_year"),
+                state_ctx=marts.get("ctx_latest", {}).get(("state", settings.state), {}),
+                ctx_trend=[(str(t["year"]), t["pymt"]) for t in sorted(
+                    marts.get("ctx_trend", {}).get(("county", g["name"].upper()), []), key=lambda t: t["year"])][-6:]
+                if level == "county" else [])
         put(idx, "geo_index.html", f"{settings.state_name} hospitals by {level} | {settings.site_name}",
             f"{settings.state_name} hospitals listed by {level}.", level=level, gs=items)
 
@@ -218,6 +224,107 @@ def render_site(marts: dict, settings: Settings) -> Site:
             f"{d['drg_desc'].capitalize()}: Medicare discharges and payments at {settings.state_name} hospitals.",
             d=d, rows=sorted(drg_rows[d["drg_code"]], key=lambda r: -(r["discharges"] or 0)), inp_year=inp_year)
 
+    # ---- map
+    mp = marts.get("map")
+    if mp:
+        def bins(vals, key):
+            xs = sorted(v for v in vals if v is not None)
+            if not xs:
+                return lambda v: 0
+            qs = [xs[int(len(xs) * q)] for q in (0.25, 0.5, 0.75)]
+            return lambda v: 0 if v is None else 1 + sum(v > q for q in qs)
+        bh = lambda v: min(v, 4) if v else 0
+        bd = bins([c["nearest_er_miles"] for c in mp["counties"]], "d")
+        bp = bins([c["pymt"] for c in mp["counties"]], "p")
+        cs = [dict(c, bin_h=bh(c["hospitals"]), bin_d=bd(c["nearest_er_miles"]), bin_p=bp(c["pymt"]))
+              for c in mp["counties"]]
+        far = sorted([c for c in cs if c["nearest_er_miles"] is not None], key=lambda c: -c["nearest_er_miles"])[:15]
+        legend = [("Lowest", "#c9daf0"), ("", "#8fb4e3"), ("", "#4f86c9"), ("Highest", "#1f5aa0"), ("No data or none", "#eef1f5"),
+                  ("Critical access hospital", "#b3470b"), ("Rural emergency hospital", "#6a3d9a"), ("Other hospital", "#1b2430")]
+        put("/map/", "map.html", f"Map of {settings.state_name} hospitals | {settings.site_name}",
+            f"Map of {settings.state_name} hospitals and counties, with distance to the nearest emergency department.",
+            m=dict(mp, counties=cs), hs=summary, far=far, legend=[(l or "·", c) for l, c in legend])
+
+    # ---- downloads, API, change feed
+    import csv as _csv
+    import io as _io
+
+    def to_csv(rows, cols):
+        buf = _io.StringIO()
+        w = _csv.DictWriter(buf, fieldnames=cols, extrasaction="ignore")
+        w.writeheader()
+        for r in rows:
+            w.writerow({k: r.get(k) for k in cols})
+        return buf.getvalue().encode()
+
+    hcols = ["facility_id", "name", "address", "city", "county", "zip", "phone", "hospital_type", "ownership",
+             "emergency_services", "overall_rating", "patient_star", "recommend_pct", "readmission_rate", "death_rate",
+             "mspb_ratio", "beds", "peer_group", "rural_urban", "operating_margin", "uncompensated_care_pct",
+             "net_patient_revenue", "medicare_discharges", "medicare_payment_per_discharge", "nearest_er_miles", "lat", "lon"]
+    mcols = ["facility_id", "measure_id", "plain_name", "official_name", "domain", "unit", "value_text", "value_num",
+             "compared_to_national", "lower_estimate", "higher_estimate", "tx_value", "tx_value_basis", "national_value",
+             "footnote", "footnote_text", "period_start", "period_end"]
+    fcols = ["facility_id", "report_name", "fiscal_year_begin", "fiscal_year_end", "beds", "peer_group", "net_patient_revenue",
+             "operating_expense", "net_income_patients", "other_income", "net_income", "operating_margin", "total_margin",
+             "uncompensated_care_cost", "uncompensated_care_pct", "charity_care_cost", "bad_debt_expense", "total_costs",
+             "current_ratio", "occupancy_pct", "medicare_day_share", "medicaid_day_share", "fte_employees", "flags"]
+    dcols = ["facility_id", "drg_code", "drg_desc", "discharges", "avg_charges", "avg_total_payment", "avg_medicare_payment",
+             "tx_median_medicare_payment"]
+    ccols = ["geo_level", "geo_code", "name", "year", "benes_total", "ma_rate", "avg_age", "dual_pct", "pymt_per_capita_std",
+             "ip_stays_per_1000", "er_visits_per_1000", "readmission_pct"]
+    files = [("hospitals.csv", "one row per hospital with headline figures", summary, hcols),
+             ("measures.csv", "every published measure for every hospital", hm, mcols),
+             ("finances.csv", "cost report figures and ratios", marts.get("finance", []), fcols),
+             ("inpatient_drg.csv", "Medicare discharges and payments by hospital and diagnosis group", marts.get("hospital_drg", []), dcols),
+             ("county_medicare.csv", "Medicare population and spending by county and year", marts.get("county_context", []), ccols)]
+    for name, _, rows, cols in files:
+        site.files[f"/downloads/{name}"] = to_csv(rows, cols)
+    put("/downloads/", "downloads.html", f"Download the data | {settings.site_name}",
+        f"Free CSV downloads and a JSON API for {settings.state_name} hospital data.",
+        files=[(f, d) for f, d, _, _ in files], example=summary[0]["facility_id"] if summary else "")
+    api_h = [{k: h.get(k) for k in hcols + ["url_path"]} for h in summary]
+    site.files["/api/v1/hospitals.json"] = json.dumps(api_h, separators=(",", ":"), default=str).encode()
+    for h in summary:
+        fid = h["facility_id"]
+        site.files[f"/api/v1/hospitals/{fid}.json"] = json.dumps({
+            "hospital": {k: h.get(k) for k in hcols + ["url_path"]},
+            "measures": [{k: r.get(k) for k in mcols if k != "facility_id"} for r in by_fac[fid]],
+            "finance": {k: (fin_by.get(fid) or {}).get(k) for k in fcols if k != "facility_id"} if fin_by.get(fid) else None,
+            "inpatient": inp_by.get(fid),
+            "drg": [{k: r.get(k) for k in dcols if k != "facility_id"} for r in drg_by.get(fid, [])],
+            "data_loaded": marts["last_load"].get("data_loaded_at"),
+        }, separators=(",", ":"), default=str).encode()
+    measures_api = {}
+    for r in hm:
+        if r["measure_id"] not in measures_api:
+            measures_api[r["measure_id"]] = {k: r.get(k) for k in ("measure_id", "plain_name", "official_name", "domain", "unit",
+                                                                   "higher_is_better", "tx_value", "tx_value_basis", "national_value",
+                                                                   "period_start", "period_end", "show_on_page")}
+    site.files["/api/v1/measures.json"] = json.dumps(list(measures_api.values()), separators=(",", ":"), default=str).encode()
+    site.files["/api/v1/drg.json"] = json.dumps(marts.get("drg_summary", []), separators=(",", ":"), default=str).encode()
+    site.files["/api/v1/index.json"] = json.dumps({
+        "name": f"{settings.site_name} API", "version": 1, "data_loaded": marts["last_load"].get("data_loaded_at"),
+        "cms_release": marts["last_load"].get("source_release_date"), "state": settings.state,
+        "endpoints": ["/api/v1/hospitals.json", "/api/v1/hospitals/{facility_id}.json", "/api/v1/measures.json",
+                      "/api/v1/drg.json"],
+        "csv": [f"/downloads/{f}" for f, *_ in files], "licence": "Source data: CMS, public domain."}, indent=1).encode()
+
+    runs = [r for r in marts.get("runs", []) if r.get("status") in ("success", "partial")][-10:][::-1]
+    changes = list(reversed(marts.get("change_log", [])))[:300]
+    put("/changes/", "changes.html", f"What changed | {settings.site_name}",
+        f"Changes in {settings.state_name} hospital ratings and figures between Medicare data releases.",
+        runs=runs, changes=changes)
+    from xml.sax.saxutils import escape as xesc
+    entries = "".join(
+        f"<entry><title>{xesc(c['name'].title())}: {xesc(c['what'])}</title><id>tag:{xesc(sinfo['url'][8:])},{c['at'][:10]}:{xesc(c['facility_id'])}:{xesc(c['what'])}</id>"
+        f"<updated>{c['at']}</updated><link href=\"{xesc(sinfo['url'] + c['url_path'])}\"/>"
+        f"<summary>{xesc((c.get('old') or '–') + ' → ' + (c.get('new') or '–'))}</summary></entry>"
+        for c in changes[:100])
+    site.files["/feed.xml"] = (f'<?xml version="1.0" encoding="utf-8"?>\n<feed xmlns="http://www.w3.org/2005/Atom">'
+        f"<title>{xesc(settings.site_name)}: what changed</title><id>{xesc(sinfo['url'])}/changes/</id>"
+        f"<link href=\"{xesc(sinfo['url'])}/changes/\"/><updated>{marts['last_load'].get('built_at')}</updated>"
+        f"{entries}</feed>").encode()
+
     put("/rural/", "rural.html", f"Rural and critical access hospitals in {settings.state_name} | {settings.site_name}",
         f"Critical access and rural emergency hospitals in {settings.state_name} with Medicare measures.",
         cah=[h for h in summary if h["critical_access"]], reh=[h for h in summary if h["rural_emergency"]])
@@ -246,7 +353,7 @@ def render_site(marts: dict, settings: Settings) -> Site:
         "<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n" +
         "".join(f"<url><loc>{sinfo['url']}{p}</loc><lastmod>{lastmod}</lastmod></url>\n" for p in pages) +
         "</urlset>\n").encode()
-    site.files["/robots.txt"] = (f"User-agent: *\nDisallow: /admin/\nDisallow: /data/\n"
+    site.files["/robots.txt"] = (f"User-agent: *\nDisallow: /admin/\nDisallow: /data/\nAllow: /api/\n"
                                  f"Sitemap: {sinfo['url']}/sitemap.xml\n").encode()
     site.page_count = len(pages)
     validate(site, marts)

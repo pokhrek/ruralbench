@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block head %}<link rel="alternate" type="application/atom+xml" title="{{ site.name }} changes" href="/feed.xml">{% endblock %}
+{% block main %}
+<h1>What changed</h1>
+<p>Changes in star ratings and headline figures between data loads, newest first. <a href="/feed.xml">Follow the feed</a>.</p>
+<h2>Latest data loads</h2>
+<div class="tscroll"><table class="measures"><thead><tr><th scope="col">Loaded</th><th scope="col">Datasets updated</th><th scope="col">Rows added, changed, removed</th></tr></thead><tbody>
+{% for r in runs %}<tr><td>{{ r.started_at[:10] }}</td><td>{{ r.datasets_loaded }}</td><td>{{ r.rows_inserted }}, {{ r.rows_updated }}, {{ r.rows_deleted }}</td></tr>{% endfor %}
+</tbody></table></div>
+<h2>Hospital changes</h2>
+{% if changes %}<div class="tscroll"><table class="measures"><thead><tr><th scope="col">Date</th><th scope="col">Hospital</th><th scope="col">What changed</th><th scope="col">Before</th><th scope="col">After</th></tr></thead><tbody>
+{% for c in changes %}<tr><td>{{ c.at[:10] }}</td><td><a href="{{ c.url_path }}">{{ c.name|title }}</a></td><td>{{ c.what }}</td><td>{{ c.old if c.old is not none else '–' }}</td><td>{{ c.new if c.new is not none else '–' }}</td></tr>{% endfor %}
+</tbody></table></div>{% else %}<p>No hospital-level changes have been recorded yet. Changes appear here after the next CMS release is loaded.</p>{% endif %}
+{% endblock %}

@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block main %}
+<h1>Map of {{ site.state_name }} hospitals</h1>
+<p>Counties are shaded by the chosen layer; dots are hospitals (orange: critical access, purple: rural emergency, dark: other). Hospital positions are approximate (ZIP code centre). Select a county or hospital to open its page.</p>
+<form class="filters" id="map-controls" hidden>
+<label>Shade counties by <select id="layer"><option value="h">Number of hospitals</option><option value="d">Distance to nearest emergency department</option><option value="p">Medicare spending per person</option></select></label>
+<label><input type="checkbox" id="only-rural"> Rural and critical access only</label>
+</form>
+<div class="map-wrap map layer-h" id="map">
+<svg viewBox="0 0 {{ m.width }} {{ m.height }}" role="img" aria-labelledby="map-title"><title id="map-title">Map of {{ site.state_name }} counties and hospitals</title>
+{% for c in m.counties %}{% if c.slug %}<a href="/county/{{ c.slug }}/">{% endif %}<path d="{{ c.d }}" class="c{{ c.bin_h }}" data-h="{{ c.bin_h }}" data-d="{{ c.bin_d }}" data-p="{{ c.bin_p }}"><title>{{ c.name }} County: {{ c.hospitals }} hospital{{ '' if c.hospitals == 1 else 's' }}{% if c.nearest_er_miles is not none %}; nearest emergency department about {{ c.nearest_er_miles|fmt }} miles{% endif %}{% if c.pymt %}; Medicare spending {{ c.pymt|money }} per person{% endif %}</title></path>{% if c.slug %}</a>{% endif %}{% endfor %}
+{% for h in hs %}{% if h.x is not none %}<a href="{{ h.url_path }}"><circle cx="{{ h.x }}" cy="{{ h.y }}" r="{{ 4 if h.critical_access or h.rural_emergency else 3 }}" class="{{ 'pt-cah' if h.critical_access else 'pt-reh' if h.rural_emergency else 'pt-other' }}"><title>{{ h.name|title }} ({{ h.city|title }})</title></circle></a>{% endif %}{% endfor %}
+</svg>
+</div>
+<div class="legend" id="legend">{% for lbl, col in legend %}<span style="--c:{{ col }}">{{ lbl }}</span>{% endfor %}</div>
+<h2>Counties farthest from an emergency department</h2>
+<div class="tscroll"><table class="measures"><thead><tr><th scope="col">County</th><th scope="col">Hospitals</th><th scope="col">Miles to nearest emergency department</th></tr></thead><tbody>
+{% for c in far %}<tr><th scope="row">{% if c.slug %}<a href="/county/{{ c.slug }}/">{{ c.name }}</a>{% else %}{{ c.name }}{% endif %}</th><td>{{ c.hospitals }}</td><td>{{ c.nearest_er_miles|fmt }}</td></tr>{% endfor %}
+</tbody></table></div>
+<p class="note">Straight-line distance from each county's geographic centre to the nearest hospital listed with emergency services. Driving distances are longer. Free-standing emergency centres are not included.</p>
+{% endblock %}
+{% block scripts %}<script src="/static/map.js?v={{ asset_v }}" defer></script>{% endblock %}

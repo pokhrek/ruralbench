@@ -25,6 +25,7 @@ class DatasetConfig:
     source: str = "pdc"  # pdc = Provider Data Catalog; datajson = data.cms.gov catalog (latest year)
     source_title: str = ""
     state_column: str = "State"
+    year_offset: int = 0  # datajson: 0 = latest data year, 1 = the year before, ...
 
 
 @dataclass
@@ -63,7 +64,7 @@ def load_dataset_config(path: Path | None = None) -> list[DatasetConfig]:
                 required=r["required"] == "1", enabled=r["enabled"] == "1",
                 expected_columns=[c for c in r["expected_columns"].split("|") if c],
                 source=r.get("source") or "pdc", source_title=r.get("source_title") or "",
-                state_column=r.get("state_column") or "State"))
+                state_column=r.get("state_column") or "State", year_offset=int(r.get("year_offset") or 0)))
     return out
 
 

@@ -51,7 +51,7 @@ class Source:
         if self._catalog is None:
             base = self.s.source_base.split("/provider-data")[0]
             self._catalog = self._get(f"{base}/data.json", timeout=300).json()["dataset"]
-        best = None
+        found = []
         for x in self._catalog:
             if x.get("title", "").split(" : ")[0].strip() != cfg.source_title:
                 continue
@@ -59,11 +59,11 @@ class Source:
                 if di.get("format") != "CSV" and di.get("mediaType") != "text/csv":
                     continue
                 start = ((di.get("temporal") or [{}])[0] or {}).get("startDate") or ""
-                if not best or start > best[0]:
-                    best = (start, di)
-        if not best:
+                found.append((start, di))
+        found.sort(key=lambda t: t[0], reverse=True)
+        if len(found) <= cfg.year_offset:
             raise RuntimeError(f"No CSV found in the data.cms.gov catalog for {cfg.source_title!r}")
-        start, di = best
+        start, di = found[cfg.year_offset]
         return SourceMeta(cfg.dataset_id, f"{cfg.source_title} ({start[:4]})", di.get("modified"),
                           di.get("modified"), di["downloadURL"])
 

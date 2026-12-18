@@ -168,6 +168,39 @@ def build_drg(drg_rows: list[dict], hosp_ids: set) -> tuple[list[dict], list[dic
     return summary, hosp
 
 
+def _haversine_mi(a, b):
+    import math
+    (la1, lo1), (la2, lo2) = a, b
+    p1, p2 = math.radians(la1), math.radians(la2)
+    dp, dl = p2 - p1, math.radians(lo2 - lo1)
+    h = math.sin(dp / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2
+    return 3958.8 * 2 * math.asin(math.sqrt(h))
+
+
+def load_geo():
+    """County outlines (SVG) and ZIP centroids shipped in seeds/ (see seeds/NOTICE.md)."""
+    import csv
+    import json
+    from rb.common.config import SEEDS
+    counties = json.loads((SEEDS / "tx_counties.json").read_text())
+    zips = {r["zip"]: (float(r["lat"]), float(r["lon"])) for r in csv.DictReader(open(SEEDS / "tx_zip_centroids.csv"))}
+    # county centroid = centre of the projected path's bounding box, converted back to lat/lon
+    k, minx, maxy, sc = counties["k"], counties["minx"], counties["maxy"], counties["scale"]
+    import re as _re
+    cent = {}
+    for fips, c in counties["counties"].items():
+        nums = [float(v) for v in _re.findall(r"-?\d+(?:\.\d+)?", c["d"])]
+        xs, ys = nums[0::2], nums[1::2]
+        x, y = (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2
+        cent[c["name"].upper()] = {"fips": fips, "lat": maxy - y / sc, "lon": (x / sc + minx) / k, "x": x, "y": y}
+    return counties, zips, cent
+
+
+def project(counties, lat, lon):
+    return (round((lon * counties["k"] - counties["minx"]) * counties["scale"], 1),
+            round((counties["maxy"] - lat) * counties["scale"], 1))
+
+
 def build_marts(store: Store, settings: Settings, run: dict | None = None) -> dict:
     hospitals = store.read("core.hospital")
     measures = store.read("core.measure_result")
@@ -286,7 +319,81 @@ def build_marts(store: Store, settings: Settings, run: dict | None = None) -> di
                    uncompensated_care_pct=f.get("uncompensated_care_pct"), net_patient_revenue=f.get("net_patient_revenue"),
                    medicare_discharges=i.get("discharges"),
                    medicare_payment_per_discharge=i.get("medicare_payment_per_discharge"))
+    # ---- peer groups: bed size x rural/urban (cost report; critical access counts as rural)
+    for row in summary:
+        rural = row.get("rural_urban") or ("Rural" if row["critical_access"] or row["rural_emergency"] else None)
+        row["rural_urban"] = rural
+        row["peer_group"] = f"{row['bed_band']}, {rural.lower()}" if rural and row["bed_band"] != "Unknown" else row["bed_band"]
+    peer_of = {r["facility_id"]: r["peer_group"] for r in summary}
+    pg = defaultdict(list)
+    for f in finance:
+        f["peer_group"] = peer_of.get(f["facility_id"], f["bed_band"])
+        pg[f["peer_group"]].append(f)
+    for g, rs in pg.items():
+        fin_medians[g] = {m: _median(r[m] for r in rs) for m, _, _ in FIN_METRICS}
+        fin_medians[g]["_count"] = len(rs)
+
+    # ---- financial health flags (neutral, factual; documented on /methodology/#flags)
+    for f in finance:
+        flags = []
+        if f["operating_margin"] is not None and f["operating_margin"] < 0:
+            flags.append("Negative operating margin")
+        if f["total_margin"] is not None and f["total_margin"] < 0:
+            flags.append("Negative total margin")
+        if f["current_ratio"] is not None and f["current_ratio"] < 1:
+            flags.append("Current liabilities exceed current assets")
+        if f["occupancy_pct"] is not None and f["occupancy_pct"] < 20:
+            flags.append("Bed occupancy under 20%")
+        f["flags"] = "; ".join(flags)
+        f["flag_count"] = len(flags)
+
+    # ---- finance trends (latest report plus earlier years)
+    hist = defaultdict(list)
+    for r in store.read("core.finance_history") + [dict(f, source_dataset="hcris") for f in finance]:
+        if r["facility_id"] not in hosp_set or not r.get("fiscal_year_end"):
+            continue
+        npr = r.get("net_patient_revenue")
+        npr = npr if npr and npr > 0 else None
+        om = _div(r.get("net_income_patients"), npr, 100)
+        hist[r["facility_id"]].append({"fy_end": r["fiscal_year_end"], "net_patient_revenue": r.get("net_patient_revenue"),
+                                       "operating_margin": om if om is None or abs(om) <= 200 else None,
+                                       "beds": r.get("beds"), "uncompensated_care_cost": r.get("uncompensated_care_cost")})
+    finance_trend = []
+    for fid, rs in hist.items():
+        seen = {}
+        for r in sorted(rs, key=lambda r: r["fy_end"]):
+            seen[r["fy_end"][:7]] = r
+        for r in seen.values():
+            finance_trend.append({"facility_id": fid, **r})
+    trend_by = defaultdict(list)
+    for r in finance_trend:
+        trend_by[r["facility_id"]].append(r)
+
+    # ---- locations, distance to nearest emergency department
+    counties_geo, zips, cent = load_geo()
+    er = []
+    for row in summary:
+        c = cent.get((row.get("county") or "").upper())
+        ll = zips.get((row.get("zip") or "")[:5]) or ((c["lat"], c["lon"]) if c else None)
+        row["lat"], row["lon"] = (round(ll[0], 4), round(ll[1], 4)) if ll else (None, None)
+        row["county_fips"] = c["fips"] if c else None
+        if ll and row.get("emergency_services") == "Yes":
+            er.append((row["facility_id"], ll))
+    for row in summary:
+        if row["lat"] is None:
+            row["nearest_er_miles"] = None
+            continue
+        ds = [(_haversine_mi((row["lat"], row["lon"]), ll), fid) for fid, ll in er if fid != row["facility_id"]]
+        d, fid = min(ds) if ds else (None, None)
+        row["nearest_er_miles"] = round(d, 1) if d is not None else None
+        row["nearest_er_id"] = fid
+    county_er = {}
+    for name, c in cent.items():
+        ds = [_haversine_mi((c["lat"], c["lon"]), ll) for _, ll in er]
+        county_er[name] = round(min(ds), 1) if ds else None
+
     store.write("mart.hospital_finance", finance)
+    store.write("mart.finance_trend", finance_trend)
     store.write("mart.finance_benchmark", [{"group": g, **{k: v for k, v in m.items()}} for g, m in fin_medians.items()])
     store.write("mart.inpatient", inpatient)
     store.write("mart.drg_summary", drg_summary)
@@ -299,6 +406,15 @@ def build_marts(store: Store, settings: Settings, run: dict | None = None) -> di
          for r in hm_rows if r["show_on_page"] and r["facility_id"] in hosp_ids],
         key=lambda r: (r["measure_id"], r["tx_rank"] if r["tx_rank"] is not None else 10**9))
 
+    # county context (Medicare population, latest year) and county map data
+    ctx = store.read("core.county_context")
+    latest_year = max((r["year"] for r in ctx), default=None)
+    ctx_latest = {(r["geo_level"], r["name"].upper()): r for r in ctx if r["year"] == latest_year}
+    ctx_trend = defaultdict(list)
+    for r in ctx:
+        ctx_trend[(r["geo_level"], r["name"].upper())].append({"year": r["year"], "pymt": r["pymt_per_capita_std"],
+                                                              "benes": r["benes_total"]})
+
     # geo_summary
     geo = []
     for level, key in (("county", "county"), ("city", "city")):
@@ -307,7 +423,10 @@ def build_marts(store: Store, settings: Settings, run: dict | None = None) -> di
             groups[s[key] or "Unknown"].append(s)
         for name, hs in sorted(groups.items()):
             rated = [h["overall_rating_num"] for h in hs if h["overall_rating_num"] is not None]
-            geo.append({"geo_level": level, "name": name, "slug": slugify(name), "hospitals": len(hs),
+            cx = ctx_latest.get(("county", name.upper()), {}) if level == "county" else {}
+            geo.append({**{f"ctx_{k}": v for k, v in cx.items() if k not in ("geo_level", "geo_code", "name")},
+                        "nearest_er_miles": county_er.get(name.upper()) if level == "county" else None,
+                        "geo_level": level, "name": name, "slug": slugify(name), "hospitals": len(hs),
                         "rated_hospitals": len(rated),
                         "avg_overall_rating": round(sum(rated) / len(rated), 2) if rated else None,
                         "critical_access": sum(1 for h in hs if h["critical_access"]),
@@ -358,6 +477,32 @@ def build_marts(store: Store, settings: Settings, run: dict | None = None) -> di
                  "total_rows": len(measures) + len(hcahps) + len(bench) + len(hospitals),
                  "built_at": now_utc()}
 
+    prev = {r["facility_id"]: r for r in store.read("mart.hospital_summary")}
+    changes = []
+    stamp = now_utc()
+    if prev:
+        for r in summary:
+            o = prev.get(r["facility_id"])
+            if not o:
+                changes.append({"at": stamp, "facility_id": r["facility_id"], "name": r["name"], "url_path": r["url_path"],
+                                "what": "Newly listed hospital", "old": None, "new": None})
+                continue
+            for col, label in (("overall_rating", "Overall star rating"), ("patient_star", "Patient survey star rating"),
+                               ("readmission_rate", "Hospital-wide readmission rate"), ("death_rate", "Hospital-wide death rate"),
+                               ("emergency_services", "Emergency services")):
+                a, b = o.get(col), r.get(col)
+                if str(a) != str(b) and not (a is None and b is None):
+                    changes.append({"at": stamp, "facility_id": r["facility_id"], "name": r["name"],
+                                    "url_path": r["url_path"], "what": label, "old": None if a is None else str(a),
+                                    "new": None if b is None else str(b)})
+        ids = {r["facility_id"] for r in summary}
+        for fid, o in prev.items():
+            if fid not in ids:
+                changes.append({"at": stamp, "facility_id": fid, "name": o["name"], "url_path": o["url_path"],
+                                "what": "No longer listed", "old": None, "new": None})
+    change_log = (store.read("ops.change_log") + changes)[-2000:]
+    if changes:
+        store.write("ops.change_log", change_log)
     store.write("mart.hospital_summary", summary)
     store.write("mart.hospital_measure", hm_rows)
     store.write("mart.measure_ranking", ranking)
@@ -385,7 +530,21 @@ def build_marts(store: Store, settings: Settings, run: dict | None = None) -> di
             m = _re.search(r"\((\d{4})\)", r.get("title") or "")
             if m:
                 years[r["dataset_id"]] = m.group(1)
-    return {"inp_year": years.get("mup-inp-prv", "the latest year"), "fin_year": years.get("hcris"),
+    map_counties = []
+    geo_by = {g["name"].upper(): g for g in geo if g["geo_level"] == "county"}
+    for name, c in cent.items():
+        g = geo_by.get(name, {})
+        cx = ctx_latest.get(("county", name), {})
+        map_counties.append({"fips": c["fips"], "name": counties_geo["counties"][c["fips"]]["name"],
+                             "d": counties_geo["counties"][c["fips"]]["d"], "hospitals": g.get("hospitals", 0),
+                             "slug": g.get("slug"), "nearest_er_miles": county_er.get(name),
+                             "benes": cx.get("benes_total"), "pymt": cx.get("pymt_per_capita_std")})
+    for row in summary:
+        row["x"], row["y"] = project(counties_geo, row["lat"], row["lon"]) if row["lat"] is not None else (None, None)
+    store.write("mart.county_context", ctx)
+    return {"runs": store.read("ops.load_run"), "county_context": ctx, "change_log": change_log, "ctx_latest": ctx_latest, "ctx_trend": ctx_trend, "ctx_year": latest_year,
+            "map": {"width": counties_geo["width"], "height": counties_geo["height"], "counties": map_counties},
+            "finance_trend": trend_by, "inp_year": years.get("mup-inp-prv", "the latest year"), "fin_year": years.get("hcris"),
             "finance": finance, "fin_medians": fin_medians, "inpatient": inpatient, "inp_median": inp_median,
             "drg_summary": drg_summary, "hospital_drg": hosp_drg,
             "footnotes": footnotes, "removed": removed, "hospital_summary": summary, "hospital_measure": hm_rows, "measure_ranking": ranking,

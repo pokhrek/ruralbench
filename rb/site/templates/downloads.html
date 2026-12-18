@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block main %}
+<h1>Download the data</h1>
+<p>Every table behind this site, free to reuse. Files are rebuilt with each data load (data loaded {{ stamp.loaded }}). Please credit the Centers for Medicare &amp; Medicaid Services as the source.</p>
+<h2>CSV files</h2>
+<ul>{% for f, desc in files %}<li><a href="/downloads/{{ f }}">{{ f }}</a>: {{ desc }}</li>{% endfor %}</ul>
+<h2>JSON API</h2>
+<p>A read-only, static JSON API. No key, no rate limit beyond fair use.</p>
+<ul>
+<li><a href="/api/v1/index.json">/api/v1/index.json</a>: API description and data dates</li>
+<li><a href="/api/v1/hospitals.json">/api/v1/hospitals.json</a>: every hospital with headline figures</li>
+<li><code>/api/v1/hospitals/{facility_id}.json</code>: one hospital with all measures, finances and services, for example <a href="/api/v1/hospitals/{{ example }}.json">/api/v1/hospitals/{{ example }}.json</a></li>
+<li><a href="/api/v1/measures.json">/api/v1/measures.json</a>: measure definitions with {{ site.state_name }} and national values</li>
+<li><a href="/api/v1/drg.json">/api/v1/drg.json</a>: diagnosis groups with {{ site.state_name }} totals</li>
+</ul>
+<h2>Changes feed</h2>
+<p>Follow <a href="/feed.xml">the Atom feed</a> in any feed reader to hear when ratings or key figures change, or see the <a href="/changes/">change log</a>.</p>
+{% endblock %}

@@ -265,7 +265,7 @@ class Runner:
             current = self.store.read(f"core.{table}")
             # Tables fed by several datasets are split by source_dataset; deletes stay inside a dataset.
             ids = {o.cfg.dataset_id for o in touching}
-            multi = table in ("measure_result", "benchmark")
+            multi = table in ("measure_result", "benchmark", "finance_history")
             keep = [r for r in current if multi and r.get("source_dataset") not in ids]
             cur_by_key = {tuple(r.get(c) for c in keys): r for r in current
                           if not multi or r.get("source_dataset") in ids}
