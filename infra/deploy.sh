@@ -40,4 +40,7 @@ gcloud run jobs add-iam-policy-binding rb-import --project "$PROJECT" --region "
   --member "serviceAccount:rb-admin@$PROJECT.iam.gserviceaccount.com" --role roles/run.developer >/dev/null
 gcloud iam service-accounts add-iam-policy-binding "rb-import@$PROJECT.iam.gserviceaccount.com" --project "$PROJECT" --quiet \
   --member "serviceAccount:rb-admin@$PROJECT.iam.gserviceaccount.com" --role roles/iam.serviceAccountUser >/dev/null
+# Hosting's /admin rewrite needs the publisher to read the admin service
+gcloud run services add-iam-policy-binding rb-admin --project "$PROJECT" --region "$REGION" --quiet \
+  --member "serviceAccount:rb-import@$PROJECT.iam.gserviceaccount.com" --role roles/run.viewer >/dev/null
 echo "deployed $IMAGE"

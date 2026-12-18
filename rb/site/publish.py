@@ -79,9 +79,13 @@ class FirebasePublisher:
             manifest[path] = digest
         res = self._ok(self.http.post(f"{self.API}/{name}:populateFiles", json={"files": manifest}, headers=h))
         upload_url = res.get("uploadUrl")
-        for digest in res.get("uploadRequiredHashes", []):
+        from concurrent.futures import ThreadPoolExecutor
+
+        def up(digest):
             self._ok(self.http.post(f"{upload_url}/{digest}", data=blobs[digest],
                                     headers={**h, "Content-Type": "application/octet-stream"}))
+        with ThreadPoolExecutor(max_workers=16) as pool:  # unchanged files are skipped by Hosting
+            list(pool.map(up, res.get("uploadRequiredHashes", [])))
         self._ok(self.http.patch(f"{self.API}/{name}?update_mask=status", json={"status": "FINALIZED"}, headers=h))
         self._ok(self.http.post(f"{self.API}/sites/{self.site}/releases?versionName={name}",
                                 json={"message": "RuralBench data refresh"}, headers=h))
