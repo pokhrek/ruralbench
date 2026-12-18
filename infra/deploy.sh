@@ -33,7 +33,8 @@ RB_FIREBASE_AUTH_DOMAIN: "$PROJECT.firebaseapp.com"
 YAML
 gcloud run deploy rb-admin --project "$PROJECT" --region "$REGION" --image "$IMAGE" --quiet \
   --service-account "rb-admin@$PROJECT.iam.gserviceaccount.com" --min-instances 0 --max-instances 1 \
-  --cpu 1 --memory 512Mi --allow-unauthenticated --env-vars-file "$ENVFILE"
+  --cpu 1 --memory 512Mi --allow-unauthenticated --env-vars-file "$ENVFILE" \
+  --set-secrets "RB_GEMINI_API_KEY=rb-gemini-key:latest"
 rm -f "$ENVFILE"
 # The admin service may start (with overrides) only the import job
 gcloud run jobs add-iam-policy-binding rb-import --project "$PROJECT" --region "$REGION" --quiet \

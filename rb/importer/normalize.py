@@ -309,6 +309,15 @@ def _money(v):
     return parse_number(v)
 
 
+def _rural_urban(cbsa, flag):
+    """Geographic status from the Medicare CBSA: 999xx codes are the state's rural areas. The cost report's own
+    flag reflects payment reclassification (big-city hospitals can be 'R'), so it is only a fallback."""
+    cbsa = (cbsa or "").strip()
+    if cbsa.isdigit():
+        return "Rural" if cbsa.startswith("999") or len(cbsa) <= 2 else "Urban"
+    return {"R": "Rural", "U": "Urban"}.get(flag or "", None)
+
+
 def _hcris(cfg, rows):
     """Cost report: one row per hospital; keep the latest fiscal year ending (some file twice)."""
     best: dict[str, dict] = {}
@@ -341,7 +350,7 @@ def _hcris(cfg, rows):
         row = {"facility_id": fid, "report_name": _g(r, "Hospital Name"),
                "fiscal_year_begin": parse_date(_g(r, "Fiscal Year Begin Date")),
                "fiscal_year_end": parse_date(_g(r, "Fiscal Year End Date")),
-               "rural_urban": {"R": "Rural", "U": "Urban"}.get(_g(r, "Rural Versus Urban") or "", None),
+               "rural_urban": _rural_urban(_g(r, "Medicare CBSA Number"), _g(r, "Rural Versus Urban")),
                "type_of_control": _g(r, "Type of Control"), "provider_type": _g(r, "Provider Type"),
                "report_record": _g(r, "rpt_rec_num")}
         for k, col in fields.items():

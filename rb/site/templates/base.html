@@ -6,6 +6,9 @@
 <title>{{ title }}</title>
 <meta name="description" content="{{ description }}">
 <link rel="canonical" href="{{ site.url }}{{ path }}">
+<link rel="alternate" hreflang="en" href="{{ site.url }}{{ path }}">
+<link rel="alternate" hreflang="es" href="{{ site.url }}/es{{ path }}">
+<link rel="alternate" hreflang="x-default" href="{{ site.url }}{{ path }}">
 <link rel="stylesheet" href="/static/site.css?v={{ asset_v }}">
 {% if noindex %}<meta name="robots" content="noindex">{% endif %}
 {% block head %}{% endblock %}
@@ -23,8 +26,10 @@
       <a href="/drg/">Services</a>
       <a href="/compare/">Compare</a>
       <a href="/map/">Map</a>
+      <a href="/ask/">Ask</a>
       <a href="/downloads/">Data</a>
     </nav>
+    <a class="lang-switch" hreflang="es" lang="es" href="/es{{ path }}">Español</a>
   </div>
 </header>
 <main id="main" class="wrap">

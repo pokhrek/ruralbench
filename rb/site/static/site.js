@@ -22,6 +22,22 @@
       });
     });
   });
+  var tf=document.getElementById('tfilter');
+  if(tf){ tf.hidden=false; var tq=document.getElementById('tf-q'), tc=document.getElementById('tf-count'),
+      trs=[].slice.call(document.querySelectorAll('#'+tq.dataset.filterTable+' tbody tr')), es=document.documentElement.lang==='es';
+    var tp=new URLSearchParams(location.search); if(tp.get('q')) tq.value=tp.get('q');
+    var tapply=function(){var words=tq.value.trim().toLowerCase().split(/\s+/).filter(Boolean), n=0;
+      trs.forEach(function(tr){var t=tr.dataset.search||tr.textContent.toLowerCase();
+        var ok=words.every(function(w){return t.indexOf(w)>=0}); tr.hidden=!ok; if(ok) n++});
+      tc.textContent=n+(es?' resultados':' shown')};
+    tq.addEventListener('input',tapply); tapply();
+    var go=document.getElementById('cmp-go');
+    if(go){ var picks=[].slice.call(document.querySelectorAll('input.pick'));
+      picks.forEach(function(p){p.addEventListener('change',function(){
+        var ids=picks.filter(function(x){return x.checked}).map(function(x){return x.value});
+        if(ids.length>6){p.checked=false; ids.pop()}
+        go.hidden=ids.length<2; go.href=(es?'/es':'')+'/compare/?ids='+ids.join(',');})}); }
+  }
   var f=document.getElementById('filters'); if(!f) return;
   f.hidden=false;
   var q=document.getElementById('f-q'), c=document.getElementById('f-county'), ty=document.getElementById('f-type'),
@@ -35,7 +51,7 @@
         (!ty.value||tr.dataset.type===ty.value)&&(!r.value||tr.dataset.rating===r.value)&&(!cah.checked||tr.dataset.cah==='1');
       tr.hidden=!ok; if(ok) n++;
     });
-    out.textContent=n+' hospitals shown';
+    out.textContent=n+(document.documentElement.lang==='es'?' hospitales mostrados':' hospitals shown');
   }
   [q,c,ty,r,cah].forEach(function(e){e.addEventListener('input',apply);e.addEventListener('change',apply)});
   apply();

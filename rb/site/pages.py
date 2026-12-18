@@ -59,3 +59,63 @@ PAGES = {
 <p>If you believe CMS's own data is wrong, hospitals can contact CMS through the Hospital Quality Reporting program.</p>
 """),
 }
+
+PAGES_ES = {
+    "methodology": ("Cómo se calculan las cifras", """
+<h1>Metodología</h1>
+<p>Todas las cifras de este sitio provienen del Provider Data Catalog de los Centros de Servicios de Medicare y Medicaid (CMS). Los valores se muestran tal como CMS los publicó. Cuando CMS no publicó un valor, el sitio muestra "No disponible" con la nota de CMS y nunca estima ni recalcula una cifra.</p>
+<h2>Lo que agrega el sitio</h2>
+<h3 id="texas-median">Valor de {state_name}</h3>
+<p>Cuando CMS publica una cifra de {state_name} para una medida, se muestra esa cifra. Cuando no la publica (por ejemplo, la mayoría de las tasas de readmisión y mortalidad, para las que CMS solo publica cuántos hospitales están mejor o peor que el país), el sitio muestra la mediana de los valores publicados de los hospitales de {state_name}, marcada con una pequeña <sup>m</sup>. Los valores suprimidos o faltantes no se incluyen en la mediana.</p>
+<h3>Orden en las páginas de medidas</h3>
+<p>Las páginas de medidas ordenan los hospitales según su valor publicado, primero el más favorable cuando CMS define una dirección. Solo se ordenan los hospitales con un valor numérico publicado. Los hospitales pequeños suelen tener intervalos de confianza amplios; el intervalo aparece junto a cada valor cuando CMS lo publica.</p>
+<h3>Redacción de las comparaciones</h3>
+<p>La columna "Comparación de CMS" repite la categoría de CMS, como "No diferente de la tasa nacional". El sitio no agrega juicios propios.</p>
+<h3>Gráficos</h3>
+<p>En cada barra, T marca el valor de {state_name} y N el valor nacional.</p>
+<h3>Nombres en lenguaje sencillo</h3>
+<p>Los nombres de las medidas están redactados en lenguaje sencillo; el nombre oficial de CMS y su identificador aparecen en cada página de medida.</p>
+<h2 id="finance">Finanzas</h2>
+<p>Las cifras financieras provienen del informe de costos de Medicare más reciente de cada hospital, en el archivo Hospital Provider Cost Report de CMS. Los hospitales presentan estos informes, no se auditan antes de publicarse y cubren el año fiscal de cada hospital. Si un hospital presentó más de un informe, se usa el de cierre fiscal más reciente. El sitio calcula:</p>
+<ul>
+<li><strong>Margen operativo</strong>: ingreso neto por servicios a pacientes dividido entre los ingresos netos por pacientes.</li>
+<li><strong>Margen total</strong>: ingreso neto dividido entre los ingresos netos por pacientes más otros ingresos.</li>
+<li><strong>Parte de atención no compensada</strong>: costo de la atención no compensada (atención caritativa y deudas incobrables, al costo) dividido entre los costos totales.</li>
+<li><strong>Razón corriente</strong>: activos corrientes totales divididos entre pasivos corrientes totales.</li>
+<li><strong>Ocupación de camas</strong>: días de hospitalización totales divididos entre los días-cama disponibles.</li>
+</ul>
+<p>Los márgenes mayores que más o menos 200% se tratan como informes incompletos y no se muestran. Los grupos de comparación se basan en el número de camas del informe: 1 a 25, 26 a 99, 100 a 299 y 300 o más.</p>
+<h3 id="flags">Indicadores financieros</h3>
+<p>Las páginas de hospitales muestran estos indicadores objetivos cuando aplican: margen operativo negativo, margen total negativo, pasivos corrientes mayores que los activos corrientes y ocupación de camas menor de 20%. Describen un solo año de informe de costos y no son una predicción sobre ningún hospital.</p>
+<p>Los grupos de comparación combinan el número de camas con la condición rural o urbana registrada en el informe de costos; los hospitales de acceso crítico y los hospitales rurales de emergencias sin esa condición se consideran rurales.</p>
+<h2>Mapa y distancias</h2>
+<p>La posición de cada hospital en el mapa usa el centro de su código postal (o del condado si no se encuentra el código postal), así que es aproximada. Las distancias son millas en línea recta hasta el hospital más cercano que CMS registra con servicios de emergencia; las distancias por carretera son mayores y no se incluyen los centros de emergencia independientes. Contornos de condados: Oficina del Censo de EE. UU., mediante us-atlas.</p>
+<h2>Contexto del condado</h2>
+<p>Las cifras de los condados provienen del archivo Medicare Geographic Variation de CMS y describen a las personas en Medicare tradicional (pago por servicio); la participación en Medicare Advantage se muestra por separado.</p>
+<h2>Servicios de hospitalización de Medicare</h2>
+<p>Las altas y los pagos por grupo de diagnóstico (DRG) provienen del archivo Medicare Inpatient Hospitals by Provider and Service de CMS (solo pago por servicio). CMS suprime cualquier hospital y grupo con menos de 11 altas; el sitio nunca completa esos vacíos.</p>
+<h2>Antigüedad de los datos</h2>
+<p>CMS actualiza los datos de hospitales aproximadamente cada trimestre, y cada medida cubre un período de recolección que suele ser de uno a tres años antes de la publicación. El período aparece junto a cada medida, y cada página muestra cuándo se cargaron los datos y la fecha de publicación de CMS.</p>
+"""),
+    "sources": ("Fuentes", """
+<h1>Fuentes</h1>
+<p>Todos los datos provienen de archivos de uso público del <a href="https://data.cms.gov/provider-data/topics/hospitals">CMS Provider Data Catalog</a>, tema de hospitales, filtrados a {state_name} cuando los archivos se publican por hospital o por estado. Los nombres de los conjuntos de datos se muestran como los publica CMS:</p>
+<ul>{source_list}</ul>
+<p>No se usan datos a nivel de paciente, de investigación ni conjuntos de datos limitados. No se muestran códigos CPT ni UB-04.</p>
+"""),
+    "about": ("Acerca de", """
+<h1>Acerca de {site_name}</h1>
+<p>{site_name} convierte los datos públicos y gratuitos de hospitales de Medicare en una página legible por cada hospital de {state_name}. Es una publicación independiente, no afiliada ni respaldada por CMS, Medicare, HHS ni ningún hospital, y no usa logotipos del gobierno.</p>
+<p>El sitio no usa cookies, no recopila datos personales y no carga rastreadores de terceros.</p>
+"""),
+    "disclaimer": ("Aviso legal", """
+<h1>Aviso legal</h1>
+<p>Este sitio es información, no consejo médico. Las cifras describen el desempeño pasado durante el período de recolección de cada medida y pueden no reflejar la atención actual. Hable con su médico al elegir un hospital.</p>
+<p>El sitio reproduce los datos públicos de CMS tal como se publicaron y puede contener errores introducidos al procesarlos. Si encuentra uno, por favor <a href="/corrections/">infórmelo</a>.</p>
+"""),
+    "corrections": ("Informar una corrección", """
+<h1>Informar una corrección</h1>
+<p>Si una cifra de este sitio no coincide con los datos publicados por CMS, escriba a <a href="mailto:{contact_email}">{contact_email}</a> con la dirección de la página y la cifra en cuestión. Respondemos los errores informados en un plazo de 5 días hábiles.</p>
+<p>Si cree que los datos de CMS son incorrectos, los hospitales pueden comunicarse con CMS mediante el programa Hospital Quality Reporting.</p>
+"""),
+}

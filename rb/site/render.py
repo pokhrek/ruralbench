@@ -15,6 +15,7 @@ from rb.common.config import Settings, load_dataset_config
 from rb.marts.build import DOMAINS, FIN_METRICS, HEADLINE
 from rb.site import charts
 from rb.site.pages import PAGES
+from rb.site.keywords import drg_keywords
 
 HERE = Path(__file__).resolve().parent
 FIXED_PAGES = ["/", "/hospitals/", "/rural/", "/measures/", "/compare/", "/counties/", "/cities/", "/finance/", "/drg/"] + \
@@ -129,12 +130,21 @@ def render_site(marts: dict, settings: Settings) -> Site:
         site.files[f"/data/hospital/{h['facility_id']}.json"] = json.dumps({
             "id": h["facility_id"], "name": h["name"].title(), "url": h["url_path"],
             "overall_rating": h["overall_rating_num"],
+            "facts": {"city": (h["city"] or "").title(), "county": (h["county"] or "").title(), "type": h["hospital_type"],
+                      "er": h["emergency_services"], "beds": h.get("beds"), "rural": h.get("rural_urban"),
+                      "nearest_er": h.get("nearest_er_miles"), "margin": (fin or {}).get("operating_margin"),
+                      "pay": (inp_by.get(h["facility_id"]) or {}).get("medicare_payment_per_discharge"),
+                      "recommend": h.get("recommend_pct")},
             "measures": [{"id": r["measure_id"], "name": r["plain_name"], "unit": r["unit"], "v": r["value_num"],
-                          "tx": r["tx_value"], "nat": r["national_value"], "order": r["display_order"]}
+                          "tx": r["tx_value"], "nat": r["national_value"], "order": r["display_order"],
+                          "d": r["domain"], "hib": r["higher_is_better"]}
                          for r in rows]}, separators=(",", ":")).encode()
     site.hospital_pages = len(summary)
     site.files["/data/hospitals.json"] = json.dumps(
-        [{"id": h["facility_id"], "name": h["name"].title(), "city": (h["city"] or "").title()} for h in summary],
+        [{"id": h["facility_id"], "name": h["name"].title(), "city": (h["city"] or "").title(),
+          "county": (h["county"] or "").title(), "stars": h["overall_rating_num"], "er": h["emergency_services"] == "Yes",
+          "rural": h.get("rural_urban") == "Rural" or bool(h["critical_access"]) or bool(h["rural_emergency"]),
+          "cah": bool(h["critical_access"]), "type": h["hospital_type"]} for h in summary],
         separators=(",", ":")).encode()
 
     # ---- removed hospitals (WEB-12)
@@ -218,7 +228,7 @@ def render_site(marts: dict, settings: Settings) -> Site:
         drg_rows[r["drg_code"]].append(dict(r, h=hs_by_id[r["facility_id"]]))
     put("/drg/", "drg_index.html", f"Medicare inpatient services in {settings.state_name} | {settings.site_name}",
         f"Medicare hospital stays and payments by diagnosis group at {settings.state_name} hospitals.",
-        drgs=marts.get("drg_summary", []), inp_year=inp_year)
+        drgs=[dict(d, keywords=drg_keywords(d["drg_desc"])) for d in marts.get("drg_summary", [])], inp_year=inp_year)
     for d in marts.get("drg_summary", []):
         put(f"/drg/{d['drg_code']}/", "drg.html", f"DRG {d['drg_code']} {d['drg_desc'].capitalize()} in {settings.state_name} | {settings.site_name}",
             f"{d['drg_desc'].capitalize()}: Medicare discharges and payments at {settings.state_name} hospitals.",
@@ -260,7 +270,7 @@ def render_site(marts: dict, settings: Settings) -> Site:
     hcols = ["facility_id", "name", "address", "city", "county", "zip", "phone", "hospital_type", "ownership",
              "emergency_services", "overall_rating", "patient_star", "recommend_pct", "readmission_rate", "death_rate",
              "mspb_ratio", "beds", "peer_group", "rural_urban", "operating_margin", "uncompensated_care_pct",
-             "net_patient_revenue", "medicare_discharges", "medicare_payment_per_discharge", "nearest_er_miles", "lat", "lon"]
+             "net_patient_revenue", "medicare_discharges", "medicare_payment_per_discharge", "nearest_er_miles", "lat", "lon", "url_path"]
     mcols = ["facility_id", "measure_id", "plain_name", "official_name", "domain", "unit", "value_text", "value_num",
              "compared_to_national", "lower_estimate", "higher_estimate", "tx_value", "tx_value_basis", "national_value",
              "footnote", "footnote_text", "period_start", "period_end"]
@@ -328,8 +338,10 @@ def render_site(marts: dict, settings: Settings) -> Site:
     put("/rural/", "rural.html", f"Rural and critical access hospitals in {settings.state_name} | {settings.site_name}",
         f"Critical access and rural emergency hospitals in {settings.state_name} with Medicare measures.",
         cah=[h for h in summary if h["critical_access"]], reh=[h for h in summary if h["rural_emergency"]])
+    put("/ask/", "ask.html", f"Ask a question | {settings.site_name}",
+        "Ask plain-English questions about Texas hospital prices and quality, answered from Medicare data.")
     put("/compare/", "compare.html", f"Compare hospitals | {settings.site_name}",
-        "Compare up to four hospitals side by side.")
+        "Compare up to six hospitals side by side.", domains=DOMAINS)
 
     source_list = "".join(
         (f'<li><a href="https://data.cms.gov/provider-data/dataset/{c.dataset_id}">{c.title}</a> ({c.dataset_id})</li>'
@@ -351,10 +363,29 @@ def render_site(marts: dict, settings: Settings) -> Site:
     lastmod = stamp["loaded_iso"]
     site.files["/sitemap.xml"] = ("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
         "<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n" +
-        "".join(f"<url><loc>{sinfo['url']}{p}</loc><lastmod>{lastmod}</lastmod></url>\n" for p in pages) +
+        "".join(f"<url><loc>{sinfo['url']}{pre}{p}</loc><lastmod>{lastmod}</lastmod></url>\n"
+                for p in pages for pre in ("", "/es")) +
         "</urlset>\n").encode()
     site.files["/robots.txt"] = (f"User-agent: *\nDisallow: /admin/\nDisallow: /data/\nAllow: /api/\n"
                                  f"Sitemap: {sinfo['url']}/sitemap.xml\n").encode()
+    # ---- Spanish copy of every page (/es/...)
+    from .translate import translate_page
+    for p in list(site.files):
+        if p.endswith(".html"):
+            en_path = p[: -len("index.html")] if p.endswith("/index.html") else p
+            site.files["/es" + p] = translate_page(site.files[p].decode(), en_path, sinfo["url"]).encode()
+    from .translate import tr
+    site.files["/data/measure_names_es.json"] = json.dumps(
+        {m: tr(m) for m in sorted({r["plain_name"] for r in hm if r.get("plain_name")} |
+                                  {h["hospital_type"] for h in summary if h.get("hospital_type")} |
+                                  {label for _, label in DOMAINS} | {"Urban"})} | {"Rural": "Rural"}, ensure_ascii=False).encode()
+    from .pages import PAGES_ES
+    for key, (title, body) in PAGES_ES.items():
+        html = body.format(state_name=settings.state_name, site_name=settings.site_name,
+                           contact_email=settings.contact_email, source_list=source_list)
+        en = E.get_template("page.html").render(**common, path=f"/{key}/", title=f"{title} | {settings.site_name}",
+                                                description=f"{title}: {settings.site_name}.", body=Markup(html))
+        site.files[f"/es/{key}/index.html"] = translate_page(en, f"/{key}/", sinfo["url"]).encode()
     site.page_count = len(pages)
     validate(site, marts)
     return site
@@ -366,5 +397,6 @@ def validate(site: Site, marts: dict) -> None:
     if site.hospital_pages != n_h:
         raise ValueError(f"Rendered {site.hospital_pages} hospital pages for {n_h} hospitals")
     for p, b in site.files.items():
-        if p.endswith(".html") and b"Data loaded" not in b and p != "/404.html":
+        stamp_word = b"Datos cargados" if p.startswith("/es/") else b"Data loaded"
+        if p.endswith(".html") and stamp_word not in b and not p.endswith("/404.html"):
             raise ValueError(f"Page {p} is missing the data stamp")

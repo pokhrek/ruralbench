@@ -1,39 +1,116 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex,nofollow"><title>Admin | {{ site.site_name }}</title>
+<meta name="robots" content="noindex,nofollow"><title>Admin console | {{ site.site_name }}</title>
 <style>
-body{font-family:system-ui,Segoe UI,Roboto,Arial,sans-serif;margin:0;color:#1b2430}
-header{background:#12324f;color:#fff;padding:10px 16px;display:flex;justify-content:space-between;align-items:center}
-main{max-width:1200px;margin:0 auto;padding:8px 16px 40px}h2{margin-top:28px}
-table{border-collapse:collapse;width:100%;font-size:.9rem}th,td{border-bottom:1px solid #d9dee5;padding:6px;text-align:left;vertical-align:top}
-thead th{background:#f4f6f9}button{padding:8px 14px;border:1px solid #0b5cad;background:#0b5cad;color:#fff;border-radius:4px;font-size:1rem;cursor:pointer;margin:4px 6px 4px 0}
-button.sec{background:#fff;color:#0b5cad}button:disabled{opacity:.5;cursor:not-allowed}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px}.card{border:1px solid #d9dee5;border-radius:6px;padding:10px}
-.card b{display:block;font-size:1.1rem}.k{font-size:.8rem;color:#4d5866}
-.msg{padding:10px;border-radius:6px;margin:10px 0}.ok{background:#e6f4ea}.bad{background:#fce8e6}.info{background:#e8f0fe}
-.meter{height:14px;background:#e6eaef;border-radius:7px;overflow:hidden;max-width:400px}.meter span{display:block;height:100%;background:#2f6db3}
-.amber span{background:#b26a00}.red span{background:#c5221f}.tscroll{overflow-x:auto}a{color:#0b5cad}
+:root{--ink:#16202c;--muted:#5b6b7c;--line:#e3e8ee;--bg:#f5f7fa;--brand:#12324f;--accent:#1f6feb;--ok:#1a7f37;--warn:#9a6700;--bad:#cf222e}
+*{box-sizing:border-box}body{font-family:Inter,system-ui,"Segoe UI",Roboto,Arial,sans-serif;margin:0;color:var(--ink);background:var(--bg);font-size:14px}
+a{color:var(--accent)}
+.shell{display:grid;grid-template-columns:232px 1fr;min-height:100vh}
+aside{background:var(--brand);color:#c9d6e3;padding:18px 0;position:sticky;top:0;height:100vh}
+aside .logo{color:#fff;font-weight:700;font-size:17px;padding:0 20px 18px;border-bottom:1px solid rgba(255,255,255,.1)}
+aside .logo small{display:block;font-weight:400;color:#8fa6bd;font-size:12px;margin-top:2px}
+aside nav{padding:12px 8px}aside nav a{display:flex;gap:10px;align-items:center;color:#c9d6e3;text-decoration:none;padding:9px 12px;border-radius:6px;margin-bottom:2px}
+aside nav a:hover{background:rgba(255,255,255,.07);color:#fff}aside nav a.on{background:rgba(255,255,255,.14);color:#fff;font-weight:600}
+aside .foot{position:absolute;bottom:16px;left:20px;right:20px;font-size:12px;color:#8fa6bd}
+aside .foot a{color:#c9d6e3}
+.top{display:flex;justify-content:space-between;align-items:center;padding:14px 28px;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:2}
+.top h1{font-size:18px;margin:0}.who{display:flex;gap:12px;align-items:center;color:var(--muted)}
+main{padding:24px 28px 60px;max-width:1280px}
+section.panel{display:none}section.panel.on{display:block}
+.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px;margin-bottom:22px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.kpi .l{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.04em}.kpi .v{font-size:21px;font-weight:700;margin-top:6px}
+.kpi .s{color:var(--muted);font-size:12px;margin-top:4px}
+.card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:18px 20px;margin-bottom:18px}
+.card h2{font-size:15px;margin:0 0 12px;display:flex;justify-content:space-between;align-items:center}
+.card p.d{color:var(--muted);margin:-6px 0 12px}
+.badge{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:600;background:#eef2f6;color:#334155;white-space:nowrap}
+.badge.ok{background:#dafbe1;color:var(--ok)}.badge.warn{background:#fff8c5;color:var(--warn)}.badge.bad{background:#ffebe9;color:var(--bad)}.badge.info{background:#ddf4ff;color:#0969da}
+table{border-collapse:collapse;width:100%}th,td{border-bottom:1px solid var(--line);padding:9px 10px;text-align:left;vertical-align:top}
+thead th{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.03em;font-weight:600;background:#fafbfc}
+tbody tr:hover{background:#fafbfd}.num{text-align:right;font-variant-numeric:tabular-nums}
+.tscroll{overflow-x:auto}
+button,.btn{font:inherit;padding:8px 14px;border-radius:6px;border:1px solid #c7d0da;background:#fff;color:var(--ink);cursor:pointer}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+button.danger{color:var(--bad);border-color:#f3c3c3}
+button:disabled{opacity:.5;cursor:not-allowed}
+.actions{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.action{border:1px solid var(--line);border-radius:8px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.action b{font-size:14px}.action span{color:var(--muted);font-size:13px;flex:1}
+.msg{padding:11px 14px;border-radius:8px;margin:0 0 16px;border:1px solid}
+.msg.ok{background:#f0fff4;border-color:#b7ebc6}.msg.bad{background:#fff5f5;border-color:#f3c3c3}.msg.info{background:#f0f7ff;border-color:#b6d4fe}
+.meter{height:10px;background:#eef2f6;border-radius:5px;overflow:hidden;margin:6px 0 2px}.meter span{display:block;height:100%;background:var(--accent)}
+.meter.amber span{background:#d4a72c}.meter.red span{background:var(--bad)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.signin{max-width:420px;margin:12vh auto;background:#fff;border:1px solid var(--line);border-radius:12px;padding:30px;text-align:center}
+.signin h1{font-size:20px}.muted{color:var(--muted)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ok);margin-right:6px}
+.dot.run{background:#d4a72c;animation:p 1s infinite alternate}@keyframes p{to{opacity:.3}}
+@media(max-width:900px){.shell{grid-template-columns:1fr}aside{position:static;height:auto}aside .foot{position:static;margin-top:10px}.row2{grid-template-columns:1fr}}
 </style></head>
 <body>
-<header><strong>{{ site.site_name }} admin</strong><span id="who"></span></header>
-<main id="app" data-api-key="{{ cfg.apiKey }}" data-auth-domain="{{ cfg.authDomain }}" data-project="{{ cfg.projectId }}">
-<div id="signin"><p>Sign in with an allowlisted Google account.</p><button id="btn-signin">Sign in with Google</button><p id="signin-err" class="msg bad" hidden></p></div>
-<div id="console" hidden>
-<section><h2>Status</h2><div class="grid" id="status"></div><div id="run-msg"></div></section>
-<section><h2>Actions</h2>
-<button class="sec" data-mode="check">Check for updates</button>
-<button data-mode="refresh"><strong>Load and refresh</strong></button>
-<button class="sec" data-mode="force">Force full reload</button>
-<button class="sec" data-mode="publish">Rebuild and publish site</button>
-<label><input type="checkbox" id="override"> Accept row-count changes over 20% (force only)</label>
-</section>
-<section><h2>Free-tier meter</h2><div id="usage">Loading…</div></section>
-<section><h2>Source status</h2><p><button class="sec" id="btn-sources">Read source catalog</button></p><div class="tscroll" id="sources"></div></section>
-<section><h2>Run history</h2><div class="tscroll" id="runs"></div></section>
-<section><h2>Run detail</h2><div class="tscroll" id="detail"><p>Select a run.</p></div></section>
-<section><h2>Needs review</h2><div id="review"></div></section>
+<div id="app" data-api-key="{{ cfg.apiKey }}" data-auth-domain="{{ cfg.authDomain }}" data-project="{{ cfg.projectId }}">
+<div id="signin" class="signin">
+  <h1>{{ site.site_name }} admin console</h1>
+  <p class="muted">Sign in with an allowlisted Google account.</p>
+  <button class="primary" id="btn-signin">Sign in with Google</button>
+  <p id="signin-err" class="msg bad" hidden></p>
 </div>
-</main>
+<div id="console" class="shell" hidden>
+  <aside>
+    <div class="logo">{{ site.site_name }}<small>Admin console</small></div>
+    <nav aria-label="Admin sections">
+      <a href="#overview" data-p="overview" class="on">Overview</a>
+      <a href="#loads" data-p="loads">Data loads</a>
+      <a href="#sources" data-p="sources">Sources</a>
+      <a href="#costs" data-p="costs">Costs and limits</a>
+      <a href="#qa" data-p="qa">Public Q&amp;A</a>
+      <a href="#review" data-p="review">Data review</a>
+    </nav>
+    <div class="foot"><a href="{{ site.site_url }}" target="_blank" rel="noopener">Open public site ↗</a><br>Project {{ cfg.projectId }}</div>
+  </aside>
+  <div>
+    <div class="top"><h1 id="ptitle">Overview</h1><div class="who"><span id="live"></span><span id="who"></span><button id="btn-out">Sign out</button></div></div>
+    <main>
+      <div id="run-msg"></div>
+      <section class="panel on" id="p-overview">
+        <div class="kpis" id="kpis"></div>
+        <div class="row2">
+          <div class="card"><h2>Run a data load</h2><p class="d">Loads run as a Cloud Run job and publish the site when they finish. Only one run at a time.</p>
+            <div class="actions">
+              <div class="action"><b>Check for updates</b><span>Compare CMS's catalog with what is loaded. Changes nothing.</span><button data-mode="check">Check</button></div>
+              <div class="action"><b>Load and refresh</b><span>Load datasets CMS has changed, rebuild tables and republish.</span><button class="primary" data-mode="refresh">Load and refresh</button></div>
+              <div class="action"><b>Rebuild and publish</b><span>Rebuild pages from current data, for template or text changes.</span><button data-mode="publish">Rebuild site</button></div>
+              <div class="action"><b>Force full reload</b><span>Reload every dataset, even unchanged ones.</span>
+                <label class="muted"><input type="checkbox" id="override"> Accept row-count changes over 20%</label><button class="danger" data-mode="force">Force reload</button></div>
+            </div></div>
+          <div class="card"><h2>Spend guardrails</h2><div id="guard">Loading…</div></div>
+        </div>
+        <div class="card"><h2>Recent runs <a href="#loads" data-p="loads">All runs</a></h2><div class="tscroll" id="runs-mini"></div></div>
+      </section>
+      <section class="panel" id="p-loads">
+        <div class="card"><h2>Run history</h2><div class="tscroll" id="runs"></div></div>
+        <div class="card"><h2>Run detail</h2><div class="tscroll" id="detail"><p class="muted">Select a run.</p></div></div>
+      </section>
+      <section class="panel" id="p-sources">
+        <div class="card"><h2>Source status <button id="btn-sources">Read source catalog</button></h2>
+          <p class="d">Reads each dataset's last-modified date from data.cms.gov and compares it with what is loaded.</p><div class="tscroll" id="sources"></div></div>
+      </section>
+      <section class="panel" id="p-costs">
+        <div class="card"><h2>Budget and automatic cutoff</h2><div id="budget">Loading…</div></div>
+        <div class="card"><h2>BigQuery free-tier use</h2><div id="usage">Loading…</div></div>
+        <div class="card"><h2>Free-tier limits this site relies on</h2><div class="tscroll" id="free"></div></div>
+      </section>
+      <section class="panel" id="p-qa">
+        <div class="card"><h2>Public questions (Gemini)</h2><div id="qa">Loading…</div></div>
+      </section>
+      <section class="panel" id="p-review">
+        <div class="card"><h2>Needs review</h2><div id="review"></div></div>
+      </section>
+    </main>
+  </div>
+</div>
+</div>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="/admin/static/admin.js"></script>

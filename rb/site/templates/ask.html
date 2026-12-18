@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block main %}
+<h1>Ask a question</h1>
+<p class="lede">Ask in plain English or Spanish about Texas hospitals: prices for a service, quality, ratings, or which hospitals are near a town. Answers come only from the figures on this site and link to the pages they use.</p>
+<div id="ask-app">
+<noscript><p>Questions need JavaScript. You can still <a href="/hospitals/">search hospitals</a>, <a href="/drg/">find a service</a> or <a href="/compare/">compare hospitals</a>.</p></noscript>
+<form id="ask-form" class="askbox" hidden>
+  <label for="ask-q">Your question</label>
+  <textarea id="ask-q" rows="3" maxlength="300" placeholder="For example: Which hospitals near Lubbock have the lowest Medicare payment for a knee replacement?" required></textarea>
+  <div class="askrow"><span class="small" id="ask-n">0 / 300</span><button class="btn primary" type="submit" id="ask-go">Ask</button></div>
+</form>
+<div class="examples" id="ask-ex" hidden>
+  <span class="small">Try:</span>
+  <button type="button" class="chip">Cheapest hospitals for heart failure care in Houston</button>
+  <button type="button" class="chip">Which rural hospitals in West Texas have 4 or 5 stars?</button>
+  <button type="button" class="chip">How far is the nearest emergency room from Alpine?</button>
+</div>
+<div id="ask-out" aria-live="polite"></div>
+<p class="note">Questions are answered by Google Gemini using this site's public data. Google may use questions to improve its products, so please don't include names, health details or anything personal. Answers can be wrong: check the linked pages, and talk to your doctor and insurer before choosing care. This is information, not medical advice.</p>
+</div>
+{% endblock %}
+{% block scripts %}<script src="/static/ask.js?v={{ asset_v }}" defer></script>{% endblock %}

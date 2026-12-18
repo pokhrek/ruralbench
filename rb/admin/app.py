@@ -210,6 +210,82 @@ def usage(_: str = Depends(require_admin)):
     return data
 
 
+@app.get("/admin/api/costs")
+def costs(_: str = Depends(require_admin)):
+    """Budget guardrails and what the free-tier services are doing. Billing status is read live when allowed."""
+    billing = {"enabled": None}
+    try:
+        import google.auth
+        from google.auth.transport.requests import AuthorizedSession
+        creds, _p = google.auth.default(scopes=["https://www.googleapis.com/auth/cloud-platform"])
+        r = AuthorizedSession(creds).get(f"https://cloudbilling.googleapis.com/v1/projects/{settings.project}/billingInfo",
+                                         timeout=10)
+        if r.ok:
+            billing = {"enabled": r.json().get("billingEnabled", False)}
+    except Exception:
+        pass
+    from rb import qa as qamod
+    qa = _qa
+    return {"budget_usd": float(os.environ.get("RB_BUDGET_USD", "10")), "cutoff": "Billing is unlinked automatically at 100%",
+            "alerts": [50, 90, 100], "billing": billing, "project": settings.project, "site_url": settings.site_url,
+            "qa": {"enabled": bool(os.environ.get("RB_GEMINI_API_KEY")), "today": qa.day_count if qa else 0,
+                   "daily_cap": qamod.DAILY_CAP,
+                   "per_visitor_hour": qamod.PER_IP_HOUR, "model": qamod.MODEL, "tier": "Gemini API free tier (unbilled project)"},
+            "free_tier": [
+                {"service": "Firebase Hosting", "limit": "10 GB storage, 360 MB/day transfer"},
+                {"service": "Cloud Run (job + admin)", "limit": "180,000 vCPU-seconds, 2 million requests a month"},
+                {"service": "BigQuery", "limit": "10 GB storage, 1 TiB queries a month (capped at 20 GiB/day)"},
+                {"service": "Cloud Storage", "limit": "5 GB in us-central1"},
+                {"service": "Cloud Scheduler", "limit": "3 jobs"},
+                {"service": "Secret Manager", "limit": "6 secret versions, 10,000 reads a month"}]}
+
+
+# ---- public plain-English questions (served at /ask/api through Hosting)
+from pydantic import BaseModel  # noqa: E402
+
+from rb.qa import QA, clean_question  # noqa: E402
+
+_qa: QA | None = None
+
+
+class Question(BaseModel):
+    q: str = ""
+    lang: str = "en"
+
+
+def get_qa() -> QA:
+    global _qa
+    if _qa is None:
+        _qa = QA(settings.site_url, os.environ.get("RB_GEMINI_API_KEY", ""))
+    return _qa
+
+
+@app.post("/ask/api")
+@app.post("/ask/api/")
+def ask_api(body: Question, request: Request, x_forwarded_for: str = Header(default="")):
+    es = body.lang == "es"
+    q = clean_question(body.q)
+    if len(q) < 4:
+        raise HTTPException(400, "Escriba una pregunta." if es else "Please type a question.")
+    qa = get_qa()
+    if not qa.api_key:
+        raise HTTPException(503, "Las preguntas no están disponibles." if es else "Questions are not available right now.")
+    ip = (x_forwarded_for.split(",")[0].strip() or (request.client.host if request.client else "")) or "unknown"
+    why = qa.allow(ip)
+    if why == "daily":
+        raise HTTPException(429, "Se alcanzó el límite diario de preguntas. Vuelva mañana." if es else
+                            "Today's free question limit has been reached. Please try again tomorrow.")
+    if why == "visitor":
+        raise HTTPException(429, "Demasiadas preguntas en una hora. Espere un poco." if es else
+                            "Too many questions in an hour. Please wait a little.")
+    try:
+        answer = qa.ask(q)
+    except Exception:
+        raise HTTPException(502, "No se pudo responder ahora. Intente más tarde." if es else
+                            "The answer service is busy. Please try again later.")
+    return JSONResponse({"answer": answer or ("Sin respuesta." if es else "No answer.")})
+
+
 @app.get("/healthz")
 def health():
     return {"ok": True}

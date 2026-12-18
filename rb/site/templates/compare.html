@@ -1,12 +1,37 @@
 {% extends "base.html" %}
 {% block main %}
 <h1>Compare hospitals</h1>
-<p>Choose up to four hospitals to see their measures side by side.</p>
-<div id="compare-app" data-index="/data/hospitals.json">
+<p class="lede">Search for hospitals, add them to your list, then compare up to six side by side: quality, patient experience, prices and finances.</p>
+<div id="compare-app" data-index="/data/hospitals.json" data-domains='{{ domains|tojson }}'>
 <noscript><p>The compare page needs JavaScript. Every hospital's figures are also on its own page; see the <a href="/hospitals/">hospital directory</a>.</p></noscript>
-<form id="cmp-form" hidden><label for="cmp-q">Add a hospital</label> <input id="cmp-q" list="cmp-list" autocomplete="off"><datalist id="cmp-list"></datalist> <button type="submit">Add</button></form>
-<div id="cmp-chips"></div>
-<div id="cmp-table" class="tscroll"></div>
+<div class="picker" id="picker" hidden>
+  <section class="pane" aria-labelledby="avail-h">
+    <div class="pane-head"><h2 id="avail-h">All hospitals</h2><span class="count" id="avail-count" aria-live="polite"></span></div>
+    <label class="sr-only" for="pk-q">Search hospitals by name, city or county</label>
+    <input id="pk-q" class="search" type="search" placeholder="Search by name, city or county" autocomplete="off">
+    <div class="seg" role="group" aria-label="Show">
+      <button type="button" data-f="all" aria-pressed="true">All</button>
+      <button type="button" data-f="rural" aria-pressed="false">Rural</button>
+      <button type="button" data-f="cah" aria-pressed="false">Critical access</button>
+      <button type="button" data-f="er" aria-pressed="false">Has emergency</button>
+    </div>
+    <ul class="plist" id="avail" role="listbox" aria-multiselectable="true" aria-labelledby="avail-h" tabindex="0"></ul>
+  </section>
+  <div class="mover">
+    <button type="button" class="btn" id="pk-add" disabled>Add <span aria-hidden="true">→</span></button>
+    <button type="button" class="btn ghost" id="pk-rm" disabled><span aria-hidden="true">←</span> Remove</button>
+  </div>
+  <section class="pane" aria-labelledby="sel-h">
+    <div class="pane-head"><h2 id="sel-h">Selected</h2><span class="count" id="sel-count" aria-live="polite"></span></div>
+    <ul class="plist sel" id="selected" role="listbox" aria-multiselectable="true" aria-labelledby="sel-h" tabindex="0"></ul>
+    <div class="pane-foot">
+      <button type="button" class="btn ghost" id="pk-clear">Clear</button>
+      <button type="button" class="btn primary" id="pk-go" disabled>Compare</button>
+    </div>
+  </section>
+</div>
+<p class="hint" id="pk-hint" hidden>Tip: double-click a hospital, or press Enter, to add or remove it. You can select several at once.</p>
+<div id="cmp-out"></div>
 </div>
 {% endblock %}
 {% block scripts %}<script src="/static/compare.js?v={{ asset_v }}" defer></script>{% endblock %}
