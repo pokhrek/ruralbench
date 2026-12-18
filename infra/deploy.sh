@@ -18,10 +18,23 @@ gcloud run jobs deploy rb-import --project "$PROJECT" --region "$REGION" --image
   --cpu 1 --memory 2Gi --command python --args=-m,rb.importer,--mode,refresh,--publish,firebase \
   --set-env-vars "$ENVV"
 # Admin service: scale to zero, at most one instance (COST-4). Auth is enforced in the app (Firebase token + allowlist).
+ENVFILE=$(mktemp)
+cat > "$ENVFILE" <<YAML
+RB_PROJECT: "$PROJECT"
+RB_REGION: "$REGION"
+RB_BUCKET: "$BUCKET"
+RB_HOSTING_SITE: "$PROJECT"
+RB_SITE_URL: "$SITE_URL"
+RB_CONTACT_EMAIL: "$CONTACT"
+RB_APP_VERSION: "$VERSION"
+RB_ADMIN_ALLOWLIST: "$ADMIN_EMAILS"
+RB_FIREBASE_API_KEY: "${FIREBASE_API_KEY:-}"
+RB_FIREBASE_AUTH_DOMAIN: "$PROJECT.firebaseapp.com"
+YAML
 gcloud run deploy rb-admin --project "$PROJECT" --region "$REGION" --image "$IMAGE" --quiet \
   --service-account "rb-admin@$PROJECT.iam.gserviceaccount.com" --min-instances 0 --max-instances 1 \
-  --cpu 1 --memory 512Mi --allow-unauthenticated \
-  --set-env-vars "^@^$(echo "$ENVV" | tr ',' '@')@RB_ADMIN_ALLOWLIST=$ADMIN_EMAILS@RB_FIREBASE_API_KEY=${FIREBASE_API_KEY:-}@RB_FIREBASE_AUTH_DOMAIN=$PROJECT.firebaseapp.com"
+  --cpu 1 --memory 512Mi --allow-unauthenticated --env-vars-file "$ENVFILE"
+rm -f "$ENVFILE"
 # The admin service may start (with overrides) only the import job
 gcloud run jobs add-iam-policy-binding rb-import --project "$PROJECT" --region "$REGION" --quiet \
   --member "serviceAccount:rb-admin@$PROJECT.iam.gserviceaccount.com" --role roles/run.developer >/dev/null
