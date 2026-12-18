@@ -186,3 +186,8 @@ svg.ask-bars rect{fill:#2a6fb0}
 svg.ask-bars g:hover rect{fill:#1f5a93}
 svg.ask-bars .ref{stroke:#8a94a3;stroke-width:1.5;stroke-dasharray:4 3}
 svg.ask-bars .ax{font-size:10px;fill:#5b6573}
+.period-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:#eef4fb;border:1px solid #c9dbef;border-radius:8px;padding:10px 14px;margin:10px 0}
+.period-bar select{padding:6px 8px;border-radius:6px;border:1px solid #9fb9d6;font:inherit;background:#fff}
+.period-bar .pb-now{margin-right:6px}
+.cmp-period{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+.cmp-period select{padding:6px 8px;border-radius:6px;border:1px solid #c5ccd6;font:inherit}

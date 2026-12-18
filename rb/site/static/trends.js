@@ -34,12 +34,16 @@
         word=cls==='better'?T.better:cls==='worse'?T.worse:'';
       }
       var sign=diff>0?'+':(diff<0?'−':'');
-      cc.innerHTML='<span class="chg '+cls+'">'+(Math.abs(diff)>1e-9?sign+fmt(Math.abs(diff),u==='stars'?'':u):'')+(word?' '+word:'')+'</span>';
+      cc.innerHTML='<span class="chg '+cls+'">'+(Math.abs(diff)>1e-9?sign+(u==='percent'?(Math.round(Math.abs(diff)*10)/10)+(es?' pts':' pts'):fmt(Math.abs(diff),u==='stars'?'':u)):'')+(word?' '+word:'')+'</span>';
     });
   }
   fetch('/api/v1/history/'+sel.dataset.fid+'.json').then(function(r){return r.json()}).then(function(j){data=j;draw();})
     .catch(function(){[].forEach.call(tbl.querySelectorAll('.old'),function(c){c.textContent=T.err})});
   sel.addEventListener('change',function(){if(data) draw();});
+  var top=document.getElementById('rel-pick-top'), det=document.getElementById('rel-details');
+  if(top) top.addEventListener('change',function(){ if(top.value==='') return;
+    sel.value=top.value; if(data) draw(); if(det) det.open=true;
+    document.getElementById('compare-release').scrollIntoView({behavior:'smooth',block:'start'}); });
 })();
 // Email alert sign-up (only on the page when alerts are switched on).
 (function(){

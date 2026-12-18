@@ -678,6 +678,7 @@ ES.update({
 })
 PATTERNS.extend([
     (r"^Show all (\d+) measures side by side$", r"Mostrar las \1 medidas lado a lado"),
+    (r"^Showing the (.+) CMS release$", lambda m, tr: f"Se muestra la publicación de CMS de {tr(m.group(1))}"),
     (r"^As of (.+)$", lambda m, tr: "Al " + tr(m.group(1))),
     (r"^(.+) release$", lambda m, tr: "Publicación de " + tr(m.group(1))),
     (r"^Current \((.+)\)$", lambda m, tr: "Actual (" + tr(m.group(1)) + ")"),
@@ -771,7 +772,9 @@ ES.update({
     "Financial warning signs for rural Texas hospitals, Rural Emergency Hospital fit and counties with no hospital.":
         "Señales de alerta financiera de hospitales rurales de Texas, encaje como Hospital Rural de Emergencia y condados sin hospital.",
     "Board briefing (PowerPoint)": "Presentación para la junta (PowerPoint)",
-    "Email me updates": "Enviarme actualizaciones", "CMS guidance": "guía de CMS", "Or get an email": "O reciba un correo",
+    "Email me updates": "Enviarme actualizaciones", "Data period": "Periodo de los datos",
+    "Current CMS release": "Publicación actual de CMS", "Compare with an earlier release": "Comparar con una publicación anterior",
+    "Choose a release…": "Elija una publicación…", "Trends over time": "Tendencias en el tiempo", "CMS guidance": "guía de CMS", "Or get an email": "O reciba un correo",
 })
 PATTERNS.extend([
     (r"^Operating losses in (\d+) of the last (\d+) fiscal years(.*)$",

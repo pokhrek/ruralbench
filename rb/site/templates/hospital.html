@@ -14,6 +14,11 @@
 {% if h.nearest_er_miles is not none and nearest %}<p class="note">Nearest other hospital with an emergency department: <a href="{{ nearest.url_path }}">{{ nearest.name|title }}</a>, about {{ h.nearest_er_miles|fmt }} miles away in a straight line (<a href="/map/">map</a>).</p>{% endif %}
 <p class="actions"><a class="btn" href="{{ h.url_path }}report/">Printable benchmark report</a> <a class="btn ghost" href="{{ h.url_path }}report/#opportunity">Financial opportunity</a> <a class="btn ghost" href="/downloads/hospital/{{ h.facility_id }}-briefing.pptx" download>Board briefing (PowerPoint)</a> <a class="btn ghost" href="/downloads/hospital/{{ h.facility_id }}.zip" download>Download this hospital's data</a> <a class="btn ghost" href="/compare/?ids={{ h.facility_id }}">Compare</a></p>
 <p class="stamp-top">Data loaded {{ stamp.loaded }} · CMS release {{ stamp.release }} · <a href="#trends">Trends and earlier releases</a></p>
+{% if hist_rows and releases|length > 1 %}<div class="period-bar noprint"><span class="pb-now">Showing the {{ releases[-1]|d_short }} CMS release</span>
+<label for="rel-pick-top">Compare with an earlier release</label> <select id="rel-pick-top">
+<option value="">Choose a release…</option>
+{% for i in range(releases|length - 2, -1, -1) %}<option value="{{ i }}">{{ releases[i]|d_short }} release</option>{% endfor %}
+</select> <a href="#trends">Trends over time</a></div>{% endif %}
 {{ periods_table(periods, fin) }}
 <h2 class="vh">At a glance</h2>
 <section class="tiles">

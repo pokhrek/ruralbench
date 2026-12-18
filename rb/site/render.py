@@ -329,6 +329,7 @@ def render_site(marts: dict, settings: Settings) -> Site:
                           "d": r["domain"], "hib": r["higher_is_better"]}
                          for r in rows]}, separators=(",", ":")).encode()
     site.hospital_pages = len(summary)
+    site.files["/data/releases.json"] = json.dumps(marts.get("releases", [])).encode()
     site.files["/data/hospitals.json"] = json.dumps(
         [{"id": h["facility_id"], "name": h["name"].title(), "city": (h["city"] or "").title(),
           "county": (h["county"] or "").title(), "stars": h["overall_rating_num"], "er": h["emergency_services"] == "Yes",

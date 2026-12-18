@@ -12,6 +12,9 @@
       type:'Type',er:'Emergency services',beds:'Beds',rural:'Rural or urban',near:'Nearest other emergency department (miles)',ov:'Overall star rating',
       rec:'Would recommend',margin:'Operating margin',pay:'Medicare payment per discharge',best:'Best value in the row',rm:'Remove',yes:'Yes',no:'No',
       fin:'Finances and prices',print:'Print',copy:'Copy link',copied:'Link copied'};
+  var relSel=document.getElementById('cmp-rel'), relNote=document.getElementById('cmp-rel-note'), releases=[], hcache={};
+  var MON=es?['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic']:['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  function dmon(x){var p=x.split('-');return MON[+p[1]-1]+' '+p[0]}
   var domains=JSON.parse(app.dataset.domains||'[]'), names={}, index=[], byId={}, filter='all', cache={};
   var ids=(new URLSearchParams(location.search).get('ids')||'').split(',').filter(Boolean).slice(0,MAX);
   var q=document.getElementById('pk-q'), avail=document.getElementById('avail'), sel=document.getElementById('selected'),
@@ -76,7 +79,17 @@
       return '<td'+(isB?' class="best" title="'+T.best+'"':'')+'>'+fmt(v,unit)+(isB?' <span class="sr-only">('+T.best+')</span>':'')+'</td>'}).join('')+(extra||'')+'</tr>'}
   function compare(){
     if(ids.length<2){out.innerHTML='';return}
-    Promise.all(ids.map(function(id){return cache[id]||(cache[id]=fetch('/data/hospital/'+id+'.json').then(function(r){return r.json()}))})).then(function(hs){
+    var ri=relSel&&relSel.value!==''?+relSel.value:null;
+    Promise.all(ids.map(function(id){return cache[id]||(cache[id]=fetch('/data/hospital/'+id+'.json').then(function(r){return r.json()}))}))
+    .then(function(hs){ if(ri==null) return hs;
+      return Promise.all(hs.map(function(h){return hcache[h.id]||(hcache[h.id]=fetch('/api/v1/history/'+h.id+'.json').then(function(r){return r.ok?r.json():{values:{}}}).catch(function(){return {values:{}}}))}))
+      .then(function(hist){return hs.map(function(h,k){var vals=hist[k].values||{};
+        function at(id){var best=null;(vals[id]||[]).forEach(function(e){if(e[0]<=ri) best=e});return best}
+        var c=JSON.parse(JSON.stringify(h)); var so=at('STAR_OVERALL'); c.overall_rating=so?so[2]:null;
+        c.measures=h.measures.map(function(m){var e=at(m.id); return Object.assign({},m,{v:e?e[2]:null,tx:null,nat:null})});
+        if(c.facts){c.facts.recommend=(function(){var e=at('H_RECMND_DY');return e?e[2]:null})(); c.facts.margin=null; c.facts.pay=null}
+        return c})})})
+    .then(function(hs){
       var cols=hs.length, head='<thead><tr><th scope="col">'+T.m+'</th>'+hs.map(function(h){return '<th scope="col"><a href="'+pre+esc(h.url)+'">'+esc(h.name)+'</a>'+
         '<button type="button" class="x" data-rm="'+h.id+'" aria-label="'+T.rm+' '+esc(h.name)+'">×</button></th>'}).join('')+'<th scope="col" class="ref">'+T.tx+'</th><th scope="col" class="ref">'+T.nat+'</th></tr></thead>';
       var blank='<td class="ref"></td><td class="ref"></td>';
@@ -105,6 +118,13 @@
       document.getElementById('cmp-copy').onclick=function(e){navigator.clipboard&&navigator.clipboard.writeText(location.href).then(function(){e.target.textContent=T.copied})};
       out.scrollIntoView({behavior:'smooth',block:'start'});
     });
+  }
+  if(relSel){ fetch('/data/releases.json').then(function(r){return r.json()}).then(function(rs){releases=rs;
+      if(rs.length<2) return; relSel.options[0].textContent=(es?'Publicación actual de CMS (':'Current CMS release (')+dmon(rs[rs.length-1])+')';
+      for(var i=rs.length-2;i>=0;i--){var o=document.createElement('option');o.value=i;o.textContent=(es?'Publicación de ':'')+dmon(rs[i])+(es?'':' release');relSel.appendChild(o)}
+      document.getElementById('cmp-period').hidden=false;});
+    relSel.addEventListener('change',function(){relNote.textContent=relSel.value===''?'':(es?'Valores tal como CMS los publicó en esa fecha. Las finanzas y las cifras de Texas y nacionales solo están en la publicación actual.':'Values as CMS published them in that release. Finances and Texas and national figures are shown for the current release only.');
+      if(ids.length>=2) compare();});
   }
   fetch(app.dataset.index).then(function(r){return r.json()}).then(function(d){
     index=d.sort(function(a,b){return a.name.localeCompare(b.name)}); index.forEach(function(h){h._s=norm(h.name+' '+h.city+' '+h.county+' '+h.id); byId[h.id]=h});

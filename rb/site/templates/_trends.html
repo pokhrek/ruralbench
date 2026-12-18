@@ -14,7 +14,7 @@
 <select id="rel-pick" data-fid="{{ h.facility_id }}" data-current="{{ releases|length - 1 }}">
 {% for i in range(releases|length - 2, -1, -1) %}<option value="{{ i }}"{% if i == default_rel %} selected{% endif %}>{{ releases[i]|d_short }} release</option>{% endfor %}
 </select></div>
-<details class="periods-box"><summary>Show all {{ hist_rows|length }} measures side by side</summary>
+<details class="periods-box" id="rel-details"><summary>Show all {{ hist_rows|length }} measures side by side</summary>
 <div class="tscroll"><table class="measures" id="rel-table"><thead><tr><th scope="col">Measure</th><th scope="col">Earlier release</th><th scope="col">Current ({{ releases[-1]|d_short }})</th><th scope="col">Change</th></tr></thead><tbody>
 {% for r in hist_rows %}<tr data-mid="{{ r.measure_id }}" data-unit="{{ r.unit }}" data-hib="{{ 1 if r.higher_is_better is true else (0 if r.higher_is_better is false else '') }}" data-now="{{ r.value_num if r.value_num is not none else '' }}"><th scope="row">{{ r.plain_name }}</th><td class="old">…</td><td>{% if r.unit == 'stars' %}{{ r.value_num|fmt('stars') }}{% else %}{{ r.value_text if r.value_num is none and r.value_text else r.value_num|fmt(r.unit) }}{% endif %}{% if r.period_end %} <span class="period">{{ r.period_start|d_short }} to {{ r.period_end|d_short }}</span>{% endif %}</td><td class="chg-cell"></td></tr>
 {% endfor %}</tbody></table></div></details>
