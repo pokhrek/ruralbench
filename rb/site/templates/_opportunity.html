@@ -1,0 +1,16 @@
+{% if opp %}
+<section id="opportunity"><h2>Financial opportunity</h2>
+<p class="note">Rough yearly dollars if this hospital matched its peer hospitals. These are estimates from public data to start a conversation, not a forecast. Change the target and the assumptions to see the effect.</p>
+<div class="relpick noprint calc-controls">
+<label for="opp-target">Target</label> <select id="opp-target"><option value="m">Peer median</option><option value="t">Best quarter of peers</option></select>
+<label for="opp-var">Share of cost that varies with patient days</label> <input id="opp-var" type="number" min="0" max="100" step="5" value="30" size="4">%
+<label for="opp-cm">Margin kept on added revenue</label> <input id="opp-cm" type="number" min="0" max="100" step="5" value="25" size="4">%
+</div>
+<div class="tscroll"><table class="measures" id="opp-table"><thead><tr><th scope="col">Opportunity</th><th scope="col">Now</th><th scope="col">Target</th><th scope="col">Yearly gain</th><th scope="col" class="hide-sm">How it is estimated</th></tr></thead><tbody>
+{% for r in opp %}<tr data-key="{{ r.key }}" data-gm="{{ r.gross_median or 0 }}" data-gt="{{ r.gross_top or 0 }}" data-tm="{{ r.median|pfmt(r.unit) }}" data-tt="{{ r.top|pfmt(r.unit) }}"><th scope="row">{{ r.label }}</th><td>{% if r.key == 'hrrp' %}{{ r.now }} above expected{% elif r.key == 'hac' %}Penalized{% else %}{{ r.now|pfmt(r.unit) }}{% endif %}</td><td class="tgt">{% if r.key in ('hrrp', 'hac') %}No penalty{% else %}{{ r.median|pfmt(r.unit) }}{% endif %}</td><td class="gain"><strong>{{ (r.gross_median * (0.30 if r.key == 'los' else (0.25 if r.key == 'share' else 1)))|money if r.gross_median else '$0' }}</strong></td><td class="hide-sm note">{{ r.basis }}{% if r.key == 'los' %}, times the share of cost that varies{% elif r.key == 'share' %}, times the margin kept{% endif %}</td></tr>
+{% endfor %}
+<tr class="total"><th scope="row">Total</th><td></td><td></td><td id="opp-total"><strong>{{ opp_total|money }}</strong></td><td class="hide-sm"></td></tr>
+</tbody></table></div>
+<p class="note">Length of stay uses all-payer days and discharges from the cost report, with cost per day as operating expense times the inpatient share of charges, divided by patient days. Penalty estimates use Medicare inpatient payments. Market share uses the Hospital Service Area file. <a href="/methodology/#opportunity">Methodology</a>.</p>
+</section>
+{% endif %}

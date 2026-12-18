@@ -1,0 +1,20 @@
+{% if post and (post.nh_count or post.hh_count) %}
+<section id="after-discharge"><h2>Care after discharge nearby</h2>
+<p class="note">Nursing homes and home health agencies within 25 miles in a straight line, with their CMS star ratings. CMS does not publish where each hospital's patients go after discharge, so this shows what is nearby, not referral patterns.</p>
+<section class="tiles">
+<div class="tile"><span class="k">{{ post.nh_count }}</span><span class="l">Nursing homes within 25 miles</span>{% if post.nh_avg %}<span class="cmp">Average rating {{ post.nh_avg }} of 5</span>{% endif %}</div>
+<div class="tile"><span class="k">{{ post.nh_4plus }}</span><span class="l">Rated 4 or 5 stars</span></div>
+<div class="tile"><span class="k">{{ post.nh_beds|fmt }}</span><span class="l">Nursing home beds</span></div>
+<div class="tile"><span class="k">{{ post.hh_count }}</span><span class="l">Home health agencies within 25 miles</span>{% if post.hh_avg %}<span class="cmp">Average rating {{ post.hh_avg }} of 5</span>{% endif %}</div>
+</section>
+{% if post.nh %}<h3>Closest nursing homes</h3>
+<div class="tscroll"><table class="measures"><thead><tr><th scope="col">Nursing home</th><th scope="col">Miles</th><th scope="col">Overall</th><th scope="col">Inspections</th><th scope="col">Staffing</th><th scope="col">Quality</th><th scope="col">Beds</th></tr></thead><tbody>
+{% for n in post.nh %}<tr><th scope="row"><a href="https://www.medicare.gov/care-compare/details/nursing-home/{{ n.ccn }}">{{ n.name|title }}</a> <span class="period">{{ n.city|title }}{% if n.special_focus %} · Special focus facility{% endif %}{% if n.abuse %} · Cited for abuse{% endif %}</span></th><td>{{ n.miles }}</td><td>{{ n.overall|fmt('stars') if n.overall else 'Not rated' }}</td><td>{{ n.inspection|fmt if n.inspection else '' }}</td><td>{{ n.staffing|fmt if n.staffing else '' }}</td><td>{{ n.quality|fmt if n.quality else '' }}</td><td>{{ n.beds|fmt }}</td></tr>{% endfor %}
+</tbody></table></div>{% endif %}
+{% if post.hh %}<h3>Highest-rated home health agencies nearby</h3>
+<div class="tscroll"><table class="measures"><thead><tr><th scope="col">Agency</th><th scope="col">Miles</th><th scope="col">Quality of patient care</th><th scope="col">Ownership</th></tr></thead><tbody>
+{% for a in post.hh %}<tr><th scope="row"><a href="https://www.medicare.gov/care-compare/details/home-health/{{ a.ccn }}">{{ a.name|title }}</a> <span class="period">{{ a.city|title }}</span></th><td>{{ a.miles }}</td><td>{{ '%g'|format(a.stars) if a.stars else 'Not rated' }}</td><td>{{ (a.ownership if a.ownership and a.ownership != '-' else '')|title }}</td></tr>{% endfor %}
+</tbody></table></div>{% endif %}
+<p class="note">Sources: CMS Nursing Home Provider Information and Home Health Care Agencies files. Home health distance is measured from the agency's ZIP code. Agencies often serve a wider area than their office location.</p>
+</section>
+{% endif %}

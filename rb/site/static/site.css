@@ -177,3 +177,12 @@ details.periods-box{border:1px solid #e1e5eb;border-radius:8px;padding:8px 12px;
 details.periods-box summary{cursor:pointer;font-weight:600}
 .relpick{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:8px 0}
 .relpick select{padding:6px 8px;border-radius:6px;border:1px solid #c5ccd6;font:inherit}
+/* ask: chart */
+.ask-fig{margin:14px 0 6px}
+svg.ask-bars{width:100%;height:auto;max-width:640px;display:block}
+svg.ask-bars text{font-size:11px;fill:#2b3440}
+svg.ask-bars text.v{fill:#2b3440;font-weight:600}
+svg.ask-bars rect{fill:#2a6fb0}
+svg.ask-bars g:hover rect{fill:#1f5a93}
+svg.ask-bars .ref{stroke:#8a94a3;stroke-width:1.5;stroke-dasharray:4 3}
+svg.ask-bars .ax{font-size:10px;fill:#5b6573}

@@ -555,6 +555,22 @@ def build_marts(store: Store, settings: Settings, run: dict | None = None) -> di
     extra["op_year"] = years.get("mup-out-apc")
     from rb.marts.trends import build_trends
     extra.update(build_trends(store, summary, hm_rows, finance))
+    from rb.marts import features as F
+    fin_by_ = {f["facility_id"]: f for f in finance}
+    inp_by_ = {r["facility_id"]: r for r in inpatient}
+    peers = F.build_peers(summary, fin_by_, inp_by_)
+    opp = F.build_opportunity(summary, fin_by_, inp_by_, extra["penalties"], extra["analytics"], extra["county_market"], peers)
+    rural_risk, no_er = F.build_rural(summary, fin_by_, inp_by_, trend_by, map_counties)
+    lines, tx_lines = F.build_service_lines(hosp_drg)
+    store.write("mart.hospital_peer", [{"facility_id": f, "peer_id": p["facility_id"], "rank": i + 1, "distance": p["distance"]}
+                                       for f, ps in peers.items() for i, p in enumerate(ps)])
+    store.write("mart.opportunity", [{"facility_id": f, **{k: v for k, v in r.items()}} for f, rs in opp.items() for r in rs])
+    store.write("mart.rural_risk", [dict(r, signals="; ".join(r["signals"])) for r in rural_risk])
+    store.write("mart.service_line", [{"facility_id": f, **r} for f, rs in lines.items() for r in rs])
+    post = F.build_post_acute(summary, store.read("core.nursing_home"), store.read("core.home_health"), zips)
+    clin = F.clinician_counts(store.read("core.clinician_specialty"))
+    extra.update(post_acute=post, clinicians=clin)
+    extra.update(peers=peers, opportunity=opp, rural_risk=rural_risk, no_er_counties=no_er, service_lines=lines, tx_lines=tx_lines)
     return {**extra, "runs": store.read("ops.load_run"), "county_context": ctx, "change_log": change_log, "ctx_latest": ctx_latest, "ctx_trend": ctx_trend, "ctx_year": latest_year,
             "map": {"width": counties_geo["width"], "height": counties_geo["height"], "counties": map_counties},
             "finance_trend": trend_by, "inp_year": years.get("mup-inp-prv", "the latest year"), "fin_year": years.get("hcris"),

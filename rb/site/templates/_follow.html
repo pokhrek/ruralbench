@@ -1,0 +1,5 @@
+<section id="follow" class="noprint"><h2>Follow this hospital</h2>
+<p>Get notified when CMS publishes new results for {{ h.name|title }}: subscribe to the <a href="/feeds/hospital/{{ h.facility_id }}.xml">news feed for this hospital</a> in any feed reader.</p>
+{% if alerts_on %}<form id="alert-form" class="relpick" hidden data-fid="{{ h.facility_id }}"><label for="alert-email">Or get an email</label> <input id="alert-email" type="email" required autocomplete="email" placeholder="you@example.com"> <button class="btn" type="submit">Email me updates</button> <span id="alert-msg" aria-live="polite"></span></form>
+<p class="note">We send one confirmation email, then an email only when this hospital's CMS results change. Every email has an unsubscribe link, which erases your address. We never share it.</p>{% endif %}
+</section>

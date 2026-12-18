@@ -5,3 +5,4 @@ requests==2.32.*
 google-auth==2.*
 google-cloud-bigquery==3.*
 google-cloud-storage==2.*
+python-pptx==1.0.*

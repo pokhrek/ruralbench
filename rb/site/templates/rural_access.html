@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block main %}
+<h1>Rural access and closure risk in {{ site.state_name }}</h1>
+<p>Financial warning signs for {{ risk|length }} rural and critical access hospitals, hospitals that may fit Medicare's Rural Emergency Hospital model, and counties with no hospital. All figures come from Medicare cost reports and CMS hospital data. These are signals to look into, not predictions.</p>
+<section class="tiles">
+<div class="tile"><span class="k">{{ risk|selectattr('risk', 'ge', 3)|list|length }}</span><span class="l">Rural hospitals with 3 or more warning signs</span></div>
+<div class="tile"><span class="k">{{ risk|selectattr('reh_fit')|list|length }}</span><span class="l">May fit the Rural Emergency Hospital model</span></div>
+<div class="tile"><span class="k">{{ no_er|length }}</span><span class="l">Counties with no hospital</span></div>
+<div class="tile"><span class="k">{{ no_er|selectattr('nearest_er_miles', 'ge', 30)|list|length }}</span><span class="l">Counties 30 or more miles from an emergency department</span></div>
+</section>
+<h2 id="risk">Financial warning signs</h2>
+<p class="note">Warning signs: operating losses in 2 or more of the last 3 fiscal years, a negative total margin, a current ratio below 1.0, fewer than 3 inpatients a day on average, and bed occupancy under 20%.</p>
+<form class="filters" id="tfilter" hidden role="search" onsubmit="return false"><label for="tf-q">Filter by hospital, city or county</label> <input id="tf-q" type="search" data-filter-table="riskt" autocomplete="off"> <span id="tf-count" aria-live="polite"></span></form>
+<div class="tscroll"><table class="list sortable" id="riskt"><thead><tr>
+<th scope="col"><button type="button" data-sort="0">Hospital</button></th><th scope="col"><button type="button" data-sort="1">County</button></th>
+<th scope="col"><button type="button" data-sort="2" data-num="1">Warning signs</button></th>
+<th scope="col"><button type="button" data-sort="3" data-num="1">Operating margin</button></th>
+<th scope="col"><button type="button" data-sort="4" data-num="1">Inpatients a day</button></th>
+<th scope="col"><button type="button" data-sort="5" data-num="1">Beds</button></th>
+<th scope="col">Signals</th><th scope="col"><button type="button" data-sort="7">Rural Emergency Hospital fit</button></th></tr></thead><tbody>
+{% for r in risk %}<tr data-search="{{ (r.h.name ~ ' ' ~ r.h.city ~ ' ' ~ r.h.county)|lower }}"><td><a href="{{ r.h.url_path }}report/">{{ r.h.name|title }}</a></td><td>{{ r.h.county|title }}</td><td data-v="{{ r.risk }}">{{ r.risk }}</td><td data-v="{{ r.margin if r.margin is not none else -999 }}">{{ r.margin|fmt('percent') }}</td><td data-v="{{ r.adc if r.adc is not none else -1 }}">{{ r.adc|fmt }}</td><td data-v="{{ r.beds or 0 }}">{{ r.beds|fmt }}</td><td>{% for s in r.signals %}{{ s }}{% if not loop.last %}; {% endif %}{% endfor %}</td><td>{{ 'Possible' if r.reh_fit else '' }}</td></tr>{% endfor %}
+</tbody></table></div>
+<p class="note">"Possible" Rural Emergency Hospital fit: 50 or fewer beds, fewer than 3 inpatients a day, and an emergency department. Rural Emergency Hospitals stop inpatient care and receive a fixed monthly Medicare payment plus a 5% higher outpatient rate. Eligibility has further rules; see <a href="https://www.cms.gov/medicare/health-safety-standards/guidance-for-laws-regulations/hospitals/rural-emergency-hospitals">CMS guidance</a>.</p>
+<h2 id="no-hospital">Counties with no hospital</h2>
+<p class="note">Straight-line miles from the county's center to the nearest hospital with an emergency department. Driving distance is longer.</p>
+<div class="tscroll"><table class="list sortable" id="noer"><thead><tr><th scope="col"><button type="button" data-sort="0">County</button></th><th scope="col"><button type="button" data-sort="1" data-num="1">Miles to nearest emergency department</button></th><th scope="col"><button type="button" data-sort="2" data-num="1">Medicare beneficiaries</button></th></tr></thead><tbody>
+{% for c in no_er %}<tr><td>{% if c.slug %}<a href="/county/{{ c.slug }}/">{{ c.name }}</a>{% else %}{{ c.name }}{% endif %}</td><td data-v="{{ c.nearest_er_miles }}">{{ c.nearest_er_miles|fmt }}</td><td data-v="{{ c.benes or 0 }}">{{ c.benes|fmt }}</td></tr>{% endfor %}
+</tbody></table></div>
+<p><a class="btn ghost" href="/map/">See the map</a> <a class="btn ghost" href="/downloads/rural_risk.csv">Download this table</a></p>
+{% endblock %}
+{% block scripts %}<script src="/static/site.js?v={{ asset_v }}" defer></script>{% endblock %}

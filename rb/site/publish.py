@@ -15,7 +15,8 @@ HOSTING_CONFIG = {
     "cleanUrls": False,
     "trailingSlashBehavior": "ADD",
     "rewrites": [{"glob": "/admin{,/**}", "run": {"serviceId": "rb-admin", "region": "us-central1"}},
-                 {"glob": "/ask/api{,/**}", "run": {"serviceId": "rb-admin", "region": "us-central1"}}],
+                 {"glob": "/ask/api{,/**}", "run": {"serviceId": "rb-admin", "region": "us-central1"}},
+                 {"glob": "/alerts/api{,/**}", "run": {"serviceId": "rb-admin", "region": "us-central1"}}],
     "headers": [
         {"glob": "**", "headers": {
             # Public pages load only their own files. The extra hosts are for the /admin sign-in only.

@@ -1,0 +1,13 @@
+{% if lines %}
+<section id="service-lines"><h2>Service lines</h2>
+<p class="note">Medicare inpatient stays in {{ inp_year }} grouped into service lines by diagnosis group (DRG). Groups with fewer than 11 discharges are not published by CMS, so totals can be lower than the hospital's full volume.</p>
+<div class="tscroll"><table class="measures"><thead><tr><th scope="col">Service line</th><th scope="col">Discharges</th><th scope="col">Share of this hospital's stays</th><th scope="col">Medicare payments</th><th scope="col">Share of {{ site.state_name }} stays</th></tr></thead><tbody>
+{% for l in lines %}<tr><th scope="row">{{ l.line }}</th><td>{{ l.discharges|fmt }}</td><td>{{ l.pct|fmt('percent') }}</td><td>{{ l.payment|money }}</td><td>{{ l.tx_share|fmt('percent') if l.tx_share is not none else '' }}</td></tr>{% endfor %}
+</tbody></table></div>
+{% if clin %}<h3>Affiliated clinicians by specialty</h3>
+<p class="note">Clinicians who list this hospital as an affiliation in CMS's Doctors and Clinicians data ({{ clin_total|fmt }} in all). Counts only; no individual is named.</p>
+<div class="tscroll"><table class="measures"><thead><tr><th scope="col">Specialty</th><th scope="col">Clinicians</th></tr></thead><tbody>
+{% for s, n in clin[:15] %}<tr><th scope="row">{{ s|title }}</th><td>{{ n|fmt }}</td></tr>{% endfor %}
+</tbody></table></div>{% endif %}
+</section>
+{% endif %}

@@ -1,0 +1,13 @@
+{% if peer_list %}
+<section id="peers"><h2>Peer hospitals</h2>
+<p class="note">The {{ peer_list|length }} {{ site.state_name }} hospitals most like this one: same kind of hospital, closest in beds, rural or urban location, Medicare patient risk, Medicare and Medicaid share of patient days and Medicare volume. <a href="/methodology/#peers">How peers are chosen</a>.</p>
+<p><a class="btn" href="/compare/?ids={{ ([h.facility_id] + peer_list[:5]|map(attribute='h')|map(attribute='facility_id')|list)|join(',') }}">Compare with the 5 closest peers</a></p>
+<div class="tscroll"><table class="measures"><thead><tr><th scope="col">Measure</th><th scope="col">This hospital</th><th scope="col">Peer median</th><th scope="col">Best quarter of peers</th><th scope="col">Against peers</th></tr></thead><tbody>
+{% for r in peer_table %}<tr><th scope="row">{{ r.label }}</th><td><strong>{{ r.v|pfmt(r.unit) }}</strong></td><td>{{ r.med|pfmt(r.unit) }}</td><td>{{ r.best|pfmt(r.unit) if r.best is not none else "" }}</td><td class="{{ r.cls }}">{{ r.verdict }}</td></tr>{% endfor %}
+</tbody></table></div>
+<details class="periods-box"><summary>The {{ peer_list|length }} peer hospitals</summary>
+<div class="tscroll"><table class="measures"><thead><tr><th scope="col">Hospital</th><th scope="col">City</th><th scope="col">Beds</th><th scope="col">Overall stars</th><th scope="col">Operating margin</th></tr></thead><tbody>
+{% for p in peer_list %}<tr><th scope="row"><a href="{{ p.h.url_path }}">{{ p.h.name|title }}</a></th><td>{{ p.h.city|title }}</td><td>{{ p.h.beds|fmt }}</td><td>{{ p.h.overall_rating_num|fmt('stars') }}</td><td>{{ p.h.operating_margin|fmt('percent') }}</td></tr>{% endfor %}
+</tbody></table></div></details>
+</section>
+{% endif %}

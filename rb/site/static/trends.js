@@ -41,3 +41,14 @@
     .catch(function(){[].forEach.call(tbl.querySelectorAll('.old'),function(c){c.textContent=T.err})});
   sel.addEventListener('change',function(){if(data) draw();});
 })();
+// Email alert sign-up (only on the page when alerts are switched on).
+(function(){
+  var f=document.getElementById('alert-form'); if(!f) return; f.hidden=false;
+  var es=document.documentElement.lang==='es', msg=document.getElementById('alert-msg');
+  f.addEventListener('submit',function(e){e.preventDefault(); var b=f.querySelector('button'); b.disabled=true;
+    fetch('/alerts/api/subscribe',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({email:document.getElementById('alert-email').value,facility_id:f.dataset.fid,lang:es?'es':'en'})})
+      .then(function(r){return r.json()}).then(function(d){msg.textContent=d.message||d.detail||''})
+      .catch(function(){msg.textContent=es?'No se pudo enviar.':'Could not send.'}).finally(function(){b.disabled=false});
+  });
+})();

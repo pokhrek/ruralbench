@@ -126,6 +126,9 @@ class Runner:
                 from rb.importer.history import load_history
                 self._step(run, "Loading archived quarterly releases")
                 n = load_history(self.store, self.s, self.source, log=lambda m: self.log(f"[{run_id}] {m}"))
+                from rb.importer.supplemental import load_supplemental
+                self._step(run, "Loading clinician, nursing home and home health files")
+                load_supplemental(self.store, self.s, self.source, log=lambda m: self.log(f"[{run_id}] {m}"))
                 self._rebuild_and_publish(run)
                 run["status"] = "success"
                 run["message"] = f"Loaded {n} archived quarterly releases and rebuilt the site"
@@ -341,5 +344,15 @@ class Runner:
             self.publisher.publish(site)
             run["site_published"] = True
             run["site_published_at"] = now_utc()
+        try:  # email alerts (a no-op unless enabled)
+            from rb import alerts
+            if alerts.enabled() and run.get("mode") in ("refresh", "force"):
+                ch = alerts.release_changes(marts.get("quality_api", {}), marts.get("history_meta", {}))
+                names = {h["facility_id"]: (h["name"].title(), h["url_path"]) for h in marts["hospital_summary"]}
+                n = alerts.notify(self.store, self.s.site_url.rstrip("/"), (marts.get("releases") or ["?"])[-1], ch, names,
+                                  log=lambda m: self.log(m))
+                self._step(run, f"Sent {n} alert emails")
+        except Exception as e:
+            self._step(run, f"Alert emails skipped: {type(e).__name__}")
         # last_load is written after publishing so the stamp matches the live site
         self.store.write("mart.last_load", [marts["last_load"]])

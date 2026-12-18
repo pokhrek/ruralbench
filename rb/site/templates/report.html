@@ -8,7 +8,7 @@
 <p>Peer group: <strong>{{ h.peer_group }}</strong></p>
 <p>Peer hospitals: {{ peer_n }}</p>
 <p>Compared with the peer-group median and the {{ site.state_name }} median of all hospitals.</p>
-<p class="noprint"><button type="button" class="btn" id="print-btn">Print or save as PDF</button> <a class="btn ghost" href="{{ h.url_path }}">Full hospital page</a> <a class="btn ghost" href="/downloads/hospital/{{ h.facility_id }}.zip" download>Download the data</a></p>
+<p class="noprint"><button type="button" class="btn" id="print-btn">Print or save as PDF</button> <a class="btn ghost" href="{{ h.url_path }}">Full hospital page</a> <a class="btn ghost" href="/downloads/hospital/{{ h.facility_id }}-briefing.pptx" download>Board briefing (PowerPoint)</a> <a class="btn ghost" href="/downloads/hospital/{{ h.facility_id }}.zip" download>Download the data</a></p>
 </header>
 {% if notes %}<section><h2>What stands out</h2><ul class="standout">{% for kind, text in notes %}<li class="{{ kind }}">{{ text }}</li>{% endfor %}</ul>
 <p class="note">Automatic comparisons against the peer-group median. They describe the data; they are not advice.</p></section>{% endif %}
@@ -19,6 +19,8 @@
 {% endfor %}
 </tbody></table></div>
 </section>
+{% include "_peers.html" %}
+{% include "_opportunity.html" %}
 <section><h2>Medicare payment programs</h2>
 <table class="measures kv"><tbody>
 <tr><th scope="row">Medicare inpatient payments</th><td>{{ pen.base|money }}</td></tr>
@@ -78,4 +80,4 @@
 <p class="note">Sources: CMS Provider Data Catalog, Medicare cost reports, Medicare inpatient and outpatient utilization files, Hospital Service Area file, Provider of Services file, Medicare ownership files. Cost reports are self-reported and unaudited. Dollar estimates apply program percentages to Medicare inpatient payments.</p>
 </div>
 {% endblock %}
-{% block scripts %}<script src="/static/site.js?v={{ asset_v }}" defer></script>{% endblock %}
+{% block scripts %}<script src="/static/site.js?v={{ asset_v }}" defer></script><script src="/static/features.js?v={{ asset_v }}" defer></script>{% endblock %}

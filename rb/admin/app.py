@@ -283,7 +283,63 @@ def ask_api(body: Question, request: Request, x_forwarded_for: str = Header(defa
     except Exception:
         raise HTTPException(502, "No se pudo responder ahora. Intente más tarde." if es else
                             "The answer service is busy. Please try again later.")
-    return JSONResponse({"answer": answer or ("Sin respuesta." if es else "No answer.")})
+    from rb.qa import build_table
+    try:
+        table = build_table(qa, q, body.lang)
+    except Exception:
+        table = None
+    return JSONResponse({"answer": answer or ("Sin respuesta." if es else "No answer."), "table": table})
+
+
+# ---- email alerts (off until RB_ALERTS_ENABLED=1 and SMTP settings exist)
+from rb import alerts  # noqa: E402
+
+
+class AlertReq(BaseModel):
+    email: str = ""
+    facility_id: str = ""
+    lang: str = "en"
+
+
+@app.post("/alerts/api/subscribe")
+def alerts_subscribe(body: AlertReq, request: Request, x_forwarded_for: str = Header(default="")):
+    es = body.lang == "es"
+    if not alerts.enabled():
+        raise HTTPException(503, "Las alertas no están disponibles." if es else "Alerts are not available yet.")
+    ip = (x_forwarded_for.split(",")[0].strip() or (request.client.host if request.client else "")) or "unknown"
+    if get_qa().allow("alert:" + ip):
+        raise HTTPException(429, "Demasiadas solicitudes. Intente más tarde." if es else "Too many requests. Please try later.")
+    store = get_store(settings)
+    h = next((x for x in store.read("mart.hospital_summary") if x["facility_id"] == body.facility_id), None)
+    if not h:
+        raise HTTPException(400, "Hospital desconocido." if es else "Unknown hospital.")
+    try:
+        res = alerts.subscribe(store, settings.site_url.rstrip("/"), body.email, body.facility_id, h["name"].title(), body.lang)
+    except Exception:
+        raise HTTPException(502, "No se pudo enviar el correo." if es else "Could not send the email. Please try later.")
+    if res == "invalid":
+        raise HTTPException(400, "Revise el correo." if es else "Please check the email address.")
+    if res == "limit":
+        raise HTTPException(400, "Límite de hospitales alcanzado." if es else "You already follow the most hospitals allowed.")
+    return {"ok": True, "message": "Revise su correo para confirmar." if es else "Check your email to confirm."}
+
+
+def _page(msg):
+    return HTMLResponse(f"<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width'>"
+                        f"<title>{settings.site_name}</title><body style='font-family:system-ui;max-width:600px;margin:40px auto;padding:0 16px'>"
+                        f"<h1>{settings.site_name}</h1><p>{msg}</p><p><a href='/'>Home</a></p>")
+
+
+@app.get("/alerts/api/confirm")
+def alerts_confirm(t: str = ""):
+    ok = alerts.confirm(get_store(settings), t)
+    return _page("Your alerts are on. We will email you when CMS publishes new results." if ok else "This link has expired or was already used.")
+
+
+@app.get("/alerts/api/unsubscribe")
+def alerts_unsub(t: str = ""):
+    ok = alerts.unsubscribe(get_store(settings), t)
+    return _page("You will not get any more alerts, and your address has been erased." if ok else "This link has expired or was already used.")
 
 
 @app.get("/healthz")

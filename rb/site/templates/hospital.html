@@ -12,7 +12,7 @@
   {% if h.rural_urban %}<li>{{ h.rural_urban }}</li>{% endif %}
 </ul>
 {% if h.nearest_er_miles is not none and nearest %}<p class="note">Nearest other hospital with an emergency department: <a href="{{ nearest.url_path }}">{{ nearest.name|title }}</a>, about {{ h.nearest_er_miles|fmt }} miles away in a straight line (<a href="/map/">map</a>).</p>{% endif %}
-<p class="actions"><a class="btn" href="{{ h.url_path }}report/">Printable benchmark report</a> <a class="btn ghost" href="/downloads/hospital/{{ h.facility_id }}.zip" download>Download this hospital's data</a> <a class="btn ghost" href="/compare/?ids={{ h.facility_id }}">Compare</a></p>
+<p class="actions"><a class="btn" href="{{ h.url_path }}report/">Printable benchmark report</a> <a class="btn ghost" href="{{ h.url_path }}report/#opportunity">Financial opportunity</a> <a class="btn ghost" href="/downloads/hospital/{{ h.facility_id }}-briefing.pptx" download>Board briefing (PowerPoint)</a> <a class="btn ghost" href="/downloads/hospital/{{ h.facility_id }}.zip" download>Download this hospital's data</a> <a class="btn ghost" href="/compare/?ids={{ h.facility_id }}">Compare</a></p>
 <p class="stamp-top">Data loaded {{ stamp.loaded }} · CMS release {{ stamp.release }} · <a href="#trends">Trends and earlier releases</a></p>
 {{ periods_table(periods, fin) }}
 <h2 class="vh">At a glance</h2>
@@ -66,7 +66,11 @@
 {% else %}<p class="na">No Medicare inpatient volume data for this hospital.</p>{% endif %}
 </section>
 {% include "_hospital_extra.html" %}
+{% include "_peers.html" %}
+{% include "_service_lines.html" %}
+{% include "_post_acute.html" %}
 {% include "_trends.html" %}
+{% include "_follow.html" %}
 <section id="notes"><h2>Notes</h2>
 <p>Each measure shows its collection period. "Not available" means CMS did not publish a value; this site never estimates one. Figures marked <sup>m</sup> are the median of {{ site.state_name }} hospitals because CMS publishes no {{ site.state_name }} figure for that measure (<a href="/methodology/#texas-median">methodology</a>). T and N on each chart mark the {{ site.state_name }} and national values.</p>
 <p>Source: CMS Provider Data Catalog, hospital datasets: {% for s in sources %}<a href="https://data.cms.gov/provider-data/dataset/{{ s }}">{{ s }}</a>{% if not loop.last %}, {% endif %}{% endfor %}. Compare this hospital on <a href="/compare/?ids={{ h.facility_id }}">the compare page</a>. CMS facility ID {{ h.facility_id }}.</p>

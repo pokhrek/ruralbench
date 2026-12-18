@@ -5,6 +5,7 @@ import json
 from collections import defaultdict
 from dataclasses import dataclass, field
 from datetime import datetime
+import os
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -20,7 +21,7 @@ from rb.common.parse import slugify
 
 HERE = Path(__file__).resolve().parent
 FIXED_PAGES = ["/", "/hospitals/", "/rural/", "/measures/", "/compare/", "/counties/", "/cities/", "/finance/", "/drg/",
-               "/systems/", "/outpatient/", "/price-transparency/", "/executive/", "/downloads/hospital/", "/data-periods/"] + \
+               "/systems/", "/outpatient/", "/price-transparency/", "/executive/", "/downloads/hospital/", "/data-periods/", "/rural-access/"] + \
     [f"/{k}/" for k in PAGES]
 
 
@@ -53,6 +54,76 @@ def _stamp(last_load: dict) -> dict:
     except Exception:
         rel_s = str(rel or "unknown")
     return {"loaded": loaded_s, "release": rel_s, "loaded_iso": str(loaded)[:10]}
+
+
+def _feed(fid, h, marts, sinfo) -> bytes:
+    """Atom feed: one entry per CMS release in which this hospital's published results changed."""
+    from xml.sax.saxutils import escape as x
+    d = marts["quality_api"][fid]
+    rels, meta = d["releases"], marts.get("history_meta", {})
+    by_rel = defaultdict(list)
+    for m, es_ in d["values"].items():
+        for i, e in enumerate(es_):
+            if i == 0:
+                continue
+            f = lambda e: e[1] if e[1] is not None else ("" if e[2] is None else f"{e[2]:g}")
+            if f(es_[i - 1]) != f(e):
+                by_rel[e[0]].append(f"{(meta.get(m) or {}).get('plain_name') or m}: {f(es_[i - 1])} to {f(e)}")
+    url = sinfo["url"] + h["url_path"]
+    entries = []
+    for ri in sorted(by_rel, reverse=True)[:8]:
+        rel = rels[ri]
+        body = "\n".join(sorted(by_rel[ri])[:40])
+        entries.append(f"<entry><id>{x(url)}#release-{rel}</id><title>{x(h['name'].title())}: CMS results changed in the {_d_short(rel)} release</title>"
+                       f"<updated>{rel}T00:00:00Z</updated><link href=\"{x(url)}#trends\"/><content type=\"text\">{x(body)}</content></entry>")
+    upd = rels[-1] if rels else "2000-01-01"
+    return (f'<?xml version="1.0" encoding="utf-8"?><feed xmlns="http://www.w3.org/2005/Atom"><id>{x(url)}</id>'
+            f"<title>{x(h['name'].title())}: new CMS results ({x(sinfo['name'])})</title><updated>{upd}T00:00:00Z</updated>"
+            f'<link href="{x(url)}"/><author><name>{x(sinfo["name"])}</name></author>' + "".join(entries) + "</feed>").encode()
+
+
+def _pfmt(v, unit=""):
+    if v is None:
+        return "Not available"
+    if unit == "money":
+        return charts.money(v)
+    if unit == "days1":
+        return f"{v:.1f}"
+    if unit == "stars":
+        return charts.fmt(v, "stars") if float(v).is_integer() else f"{v:.1f} stars"
+    if unit == "percent":
+        return f"{v:.1f}%"
+    return charts.fmt(v, unit)
+
+
+def _peer_ctx(fid, h, fin, marts, hs_by_id, fin_by, clin_by):
+    from rb.marts.features import PEER_METRICS, peer_values, _med, _q
+    peers = [p["facility_id"] for p in (marts.get("peers") or {}).get(fid, []) if p["facility_id"] in hs_by_id]
+    me = peer_values(h, fin)
+    pv = [peer_values(hs_by_id[p], fin_by.get(p)) for p in peers]
+    table = []
+    for col, label, unit, hib in PEER_METRICS:
+        xs = [v[col] for v in pv]
+        med = _med(xs)
+        best = (_q(xs, 0.75) if hib else _q(xs, 0.25)) if hib is not None else None
+        x = me[col]
+        verdict, cls = "", ""
+        if x is not None and med is not None and hib is not None:
+            gap = x - med
+            tol = 1.0 if unit == "percent" else (abs(med) * 0.05 or 0.01)
+            verdict, cls = ("Similar", "") if abs(gap) <= tol else (("Better", "better") if (gap > 0) == hib else ("Worse", "worse"))
+        if x is None and med is None:
+            continue
+        table.append({"label": label, "unit": unit, "v": x, "med": med, "best": best, "verdict": verdict, "cls": cls})
+    opp = (marts.get("opportunity") or {}).get(fid, [])
+    f = {"los": 0.30, "share": 0.25}
+    total = sum((r["gross_median"] or 0) * f.get(r["key"], 1) for r in opp)
+    clin = clin_by.get(fid) or {}
+    return {"peer_list": [{"h": hs_by_id[p]} for p in peers], "peer_table": table, "opp": opp, "opp_total": total,
+            "lines": (marts.get("service_lines") or {}).get(fid, []),
+            "clin": sorted(clin.items(), key=lambda kv: -kv[1]), "clin_total": sum(clin.values()),
+            "post": (marts.get("post_acute") or {}).get(fid),
+            "alerts_on": os.environ.get("RB_ALERTS_ENABLED") == "1"}
 
 
 def _default_release(releases: list[str]) -> int | None:
@@ -122,6 +193,7 @@ def env() -> Environment:
     e.filters["fmt"] = charts.fmt
     e.filters["d_short"] = _d_short
     e.filters["money"] = charts.money
+    e.filters["pfmt"] = _pfmt
     e.filters["pct_chg"] = lambda v: "" if v is None else (f"+{v:.1f}%" if v > 0 else (f"−{abs(v):.1f}%" if v < 0 else "0.0%"))
     e.globals.update(linechart=charts.line, scatter=charts.scatter, bar=charts.compare_bar, dist=charts.distribution, stars=charts.stars, trendchart=charts.trend)
     return e
@@ -175,6 +247,7 @@ def render_site(marts: dict, settings: Settings) -> Site:
     empty_pen = {"base": None, "hac": None, "hac_penalty": None, "hrrp_over": [], "hrrp_count": 0, "vbp": None,
                  "at_stake": None, "hrrp_cap": None, "vbp_withhold": None}
 
+    clin_by = marts.get("clinicians", {})
     releases = marts.get("releases", [])
     default_rel = _default_release(releases)
     hdy = marts.get("hosp_drg_years", {})
@@ -213,6 +286,7 @@ def render_site(marts: dict, settings: Settings) -> Site:
         desc = (f"Medicare quality, patient experience and cost measures for {h['name'].title()} in "
                 f"{(h['city'] or '').title()}, {settings.state_name}, compared with {settings.state_name} and national figures.")
         tr_ctx = _trend_ctx(fid, rows, h, marts, releases, default_rel)
+        tr_ctx.update(_peer_ctx(fid, h, fin, marts, hs_by_id, fin_by, clin_by))
         put(h["url_path"], "hospital.html", f"{h['name'].title()}, {(h['city'] or '').title()} | {settings.site_name}",
             desc, h=h, sections=sections, tiles=tiles, sources=sources, fn_overall=fn_overall,
             fin=fin, peer=fin_medians.get(fin["bed_band"], {}) if fin else {}, texas_fin=fin_medians["Texas"],
@@ -231,10 +305,16 @@ def render_site(marts: dict, settings: Settings) -> Site:
             notes.insert(0, ("worse", f"Readmissions are above expected for {len(pen['hrrp_over'])} of {pen['hrrp_count']} conditions in Medicare's readmissions penalty program."))
         put(h["url_path"] + "report/", "report.html", f"{h['name'].title()} benchmark report | {settings.site_name}",
             f"Benchmark report for {h['name'].title()}: quality, finances, Medicare payment programs and market against peer hospitals.",
-            h=h, card=cardrows, notes=notes, peer_n=peer_med.get(h.get("peer_group"), {}).get("_n", 0),
+            h=h, card=cardrows, notes=notes, **{k: tr_ctx[k] for k in ("peer_list", "peer_table", "opp", "opp_total")}, peer_n=peer_med.get(h.get("peer_group"), {}).get("_n", 0),
             drgs=drgs, home_mkt=cmkt.get((h.get("county") or "").upper()),
             ana=marts.get("analytics", {}).get(fid) or {"ip_index": None, "op_index": None, "markup": None, "home_share": None,
                                                      "county_hhi": None, "pi": None, "competitors": []}, **xh)
+        if fid in marts.get("quality_api", {}):
+            site.files[f"/feeds/hospital/{fid}.xml"] = _feed(fid, h, marts, sinfo)
+        from rb.site.deck import build_deck
+        site.files[f"/downloads/hospital/{fid}-briefing.pptx"] = build_deck(
+            h, fin, {**tr_ctx, "pen": xh["pen"], "mkt": xh["mkt"], "ana": marts.get("analytics", {}).get(fid) or {}},
+            stamp, settings.site_name, sinfo["url"], settings.state_name)
         site.files[f"/data/hospital/{h['facility_id']}.json"] = json.dumps({
             "id": h["facility_id"], "name": h["name"].title(), "url": h["url_path"],
             "overall_rating": h["overall_rating_num"],
@@ -618,6 +698,13 @@ def render_site(marts: dict, settings: Settings) -> Site:
         f"<link href=\"{xesc(sinfo['url'])}/changes/\"/><updated>{marts['last_load'].get('built_at')}</updated>"
         f"{entries}</feed>").encode()
 
+    risk_rows = [dict(r, h=hs_by_id[r["facility_id"]]) for r in marts.get("rural_risk", []) if r["facility_id"] in hs_by_id]
+    put("/rural-access/", "rural_access.html", f"Rural access and closure risk in {settings.state_name} | {settings.site_name}",
+        f"Financial warning signs for rural {settings.state_name} hospitals, Rural Emergency Hospital fit and counties with no hospital.",
+        risk=risk_rows, no_er=marts.get("no_er_counties", []))
+    site.files["/downloads/rural_risk.csv"] = to_csv(
+        [dict(r, name=r["h"]["name"], county=r["h"]["county"], signals="; ".join(r["signals"])) for r in risk_rows],
+        ["facility_id", "name", "county", "risk", "margin", "adc", "beds", "neg_years", "signals", "reh_fit"])
     put("/rural/", "rural.html", f"Rural and critical access hospitals in {settings.state_name} | {settings.site_name}",
         f"Critical access and rural emergency hospitals in {settings.state_name} with Medicare measures.",
         cah=[h for h in summary if h["critical_access"]], reh=[h for h in summary if h["rural_emergency"]])
