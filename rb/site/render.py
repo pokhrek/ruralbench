@@ -70,7 +70,9 @@ def render_site(marts: dict, settings: Settings) -> Site:
     hm = marts["hospital_measure"]
     ss = marts["state_summary"]
     stamp = _stamp(marts["last_load"])
-    asset_v = stamp["loaded_iso"].replace("-", "")
+    # Static files are cached for a year, so the version must change whenever their content does.
+    import hashlib
+    asset_v = hashlib.sha256(b"".join(f.read_bytes() for f in sorted((HERE / "static").iterdir()))).hexdigest()[:10]
     sinfo = {"name": settings.site_name, "url": settings.site_url.rstrip("/"), "state": settings.state,
              "state_name": settings.state_name}
     common = {"site": sinfo, "stamp": stamp, "asset_v": asset_v, "noindex": False}

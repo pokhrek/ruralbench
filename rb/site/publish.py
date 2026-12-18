@@ -27,7 +27,7 @@ HOSTING_CONFIG = {
             "Permissions-Policy": "interest-cohort=()", "X-Frame-Options": "DENY",
             "Strict-Transport-Security": "max-age=31536000"}},
         {"glob": "/static/**", "headers": {"Cache-Control": "public, max-age=31536000, immutable"}},
-        {"glob": "**/*.html", "headers": {"Cache-Control": "public, max-age=3600"}},
+        {"glob": "**/*.html", "headers": {"Cache-Control": "public, max-age=300"}},
     ],
 }
 

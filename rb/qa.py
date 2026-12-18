@@ -19,6 +19,7 @@ import requests
 from rb.site.keywords import drg_keywords
 
 MODEL = os.environ.get("RB_GEMINI_MODEL", "gemini-flash-lite-latest")
+FALLBACKS = ["gemini-flash-latest"]
 DAILY_CAP = int(os.environ.get("RB_QA_DAILY_CAP", "300"))
 PER_IP_HOUR = int(os.environ.get("RB_QA_PER_IP_HOUR", "10"))
 MAX_Q = 300
@@ -163,8 +164,15 @@ class QA:
         body = {"systemInstruction": {"parts": [{"text": SYSTEM}]},
                 "contents": [{"role": "user", "parts": [{"text": self._prompt(question)}]}],
                 "generationConfig": {"maxOutputTokens": 600, "temperature": 0.2}}
-        r = self.http.post(f"https://generativelanguage.googleapis.com/v1beta/models/{MODEL}:generateContent",
-                           headers={"x-goog-api-key": self.api_key}, json=body, timeout=60)
+        r = None
+        # Free-tier models are sometimes overloaded (503) or rate-limited (429): retry, then try fallbacks.
+        for i, model in enumerate([MODEL, MODEL, *FALLBACKS]):
+            if i:
+                time.sleep(1.5)
+            r = self.http.post(f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
+                               headers={"x-goog-api-key": self.api_key}, json=body, timeout=60)
+            if r.status_code not in (429, 500, 503):
+                break
         if r.status_code != 200:
             raise RuntimeError(f"Gemini {r.status_code}")
         d = r.json()
