@@ -34,6 +34,7 @@ Rules:
 - Payments are Medicare fee-for-service averages for the latest year, not what an individual will pay. Charges are list prices.
 - emergency_services = whether the hospital itself has an emergency department. nearest_er_miles = straight-line miles from that hospital to the nearest OTHER hospital with an emergency department.
 - Star ratings, death and readmission rates come from CMS. Lower death and readmission rates are better.
+- When INPATIENT SERVICES rows are given and the question is about price or cost, list the hospitals with the lowest average Medicare payment first, showing the dollar amount, the hospital's star rating and its page path. Mention the Texas median payment for comparison.
 - Be brief: at most 6 sentences or a short list of up to 5 hospitals. Include each hospital's page path (like /hospital/...) so people can check.
 - Answer in the same language as the question (English or Spanish).
 - Link only to the page paths given in the rows (they start with /). Never invent web addresses or site names.
